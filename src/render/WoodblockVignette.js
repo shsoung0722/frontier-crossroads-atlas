@@ -11,7 +11,7 @@ import { makeRng, hash2, strokeBrushLine } from './InkBrush.js';
 const _WV_VALID_TYPES = new Set([
   'capital', 'garrison', 'citadel', 'mountain', 'gate', 'confluence',
   'market', 'town', 'relay', 'port', 'village', 'dunjeon', 'nomad', 'mine',
-  'bridge_stone', 'bridge_wood', 'pass',
+  'bridge_stone', 'bridge_wood', 'pass', 'sacred',
 ]);
 
 function _wvHashString(str) {
@@ -1447,7 +1447,8 @@ function _wvDrawPass(ctx, u, pal, lw, lwFine, seed) {
 export function getPlaceHitRadiusPx(place, pxPerKm, isTouch = false) {
   const type = _wvResolveType(place);
   let rKm = 9.0;
-  if (type === 'capital') rKm = 15.5;
+  if (type === 'sacred') rKm = 24.0;
+  else if (type === 'capital') rKm = 15.5;
   else if (type === 'garrison' || type === 'mountain' || type === 'gate' || type === 'confluence' || type === 'market') rKm = 12.5;
   else if (type === 'citadel' || type === 'town' || type === 'relay' || type === 'port' || type === 'mine' || type === 'nomad' || type === 'bridge_stone' || type === 'bridge_wood' || type === 'pass') rKm = 10.5;
   else if (place?.tier === 1) rKm = 12.5;
@@ -1455,7 +1456,7 @@ export function getPlaceHitRadiusPx(place, pxPerKm, isTouch = false) {
   else rKm = 8.5;
 
   const minPx = isTouch ? 24 : 13;
-  const maxPx = isTouch ? 64 : 46;
+  const maxPx = isTouch ? 68 : 54;
   return Math.max(minPx, Math.min(maxPx, rKm * Math.max(0.32, pxPerKm) * 1.12));
 }
 
@@ -1484,12 +1485,31 @@ export function drawPlaceVignette(ctx, place, sx, sy, pxPerKm, {
 
   // Selection / hover hand-brushed cinnabar Enso circle (주사 원상)
   if (selected || hovered) {
-    const ringKm = type === 'capital' ? 16.5 : (place.tier === 1 ? 13.8 : (place.tier === 2 ? 11.4 : 9.6));
+    const ringKm = type === 'sacred' ? 24.5 : (type === 'capital' ? 16.5 : (place.tier === 1 ? 13.8 : (place.tier === 2 ? 11.4 : 9.6)));
     const ringR = Math.max(11, ringKm * u);
     _wvEnsoRing(ctx, 0, 0, ringR, pal, lw, seed, selected);
   }
 
   switch (type) {
+    case 'sacred': {
+      // Keep the 4K baked turquoise 천호 crater lake & crown peaks 100% unobstructed!
+      // Only whisper a tiny weathered stone sky-altar (천제단) on the southern caldera lip when zoomed in.
+      if (u >= 1.35) {
+        const ay = 22.5 * u;
+        ctx.strokeStyle = pal.cinnabar;
+        ctx.lineWidth = lwFine * 1.1;
+        ctx.globalAlpha *= Math.min(0.78, (u - 1.35) * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(-2.6 * u, ay + 1.4 * u);
+        ctx.lineTo(2.6 * u, ay + 1.4 * u);
+        ctx.moveTo(-1.8 * u, ay + 0.2 * u);
+        ctx.lineTo(1.8 * u, ay + 0.2 * u);
+        ctx.moveTo(0, ay - 1.6 * u);
+        ctx.lineTo(0, ay + 1.4 * u);
+        ctx.stroke();
+      }
+      break;
+    }
     case 'capital':
       _wvDrawCapital(ctx, u, pal, lw, lwFine, seed);
       break;

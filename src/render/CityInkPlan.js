@@ -113,7 +113,7 @@ export function resolveSettlementArchetype(place) {
 }
 
 export function hasDetailedPlan(place) {
-  return !!(place && Number.isFinite(place.x) && Number.isFinite(place.y));
+  return !!(place && Number.isFinite(place.x) && Number.isFinite(place.y) && place.vignette !== 'sacred');
 }
 
 // Physical blueprint scale in world km per local unit (generous detail at 15x..30x, zero inter-place collisions!)

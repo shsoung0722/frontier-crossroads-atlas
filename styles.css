@@ -5,10 +5,28 @@
    HUD, safe-area inset support, and Force-90° Landscape rotation shell.
    ============================================================================ */
 
+@font-face {
+  font-family: "ChosunGs";
+  src: url("./fonts/ChosunGs.woff") format("woff");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YiSunShin";
+  src: url("./fonts/YiSunShinRegular.woff") format("woff");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --font-serif: "Noto Serif KR", "Gowun Batang", "AppleMyungjo", "Batang", Georgia, serif;
+  --font-calli-grand: "ChosunGs", "YiSunShin", "Noto Serif KR", serif;
+  --font-calli-brush: "YiSunShin", "ChosunGs", "Gowun Batang", serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* Safe-area tokens (remapped cleanly when rotated 90deg in force-landscape) */

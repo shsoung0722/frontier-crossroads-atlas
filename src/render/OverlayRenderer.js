@@ -27,6 +27,11 @@ import {
 import { drawPlaceVignette } from './WoodblockVignette.js';
 import { drawRegionalHamlets } from './RegionalHamlets.js';
 import { drawCityInkPlan, hasDetailedPlan } from './CityInkPlan.js';
+import {
+  drawHydrologyLOD,
+  drawTerrainMicroLOD,
+  drawSummitSpotElevations,
+} from './HydroTerrainLOD.js';
 
 function ovHexToRgba(hex, a) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '#2e5d56');
@@ -46,6 +51,7 @@ function ovGetLabelOffsetKm(place) {
   const v = place.vignette || '';
   const cat = place.cat || '';
   const name = String(place.name || '');
+  if (v === 'sacred') return 26.0;
   if (v === 'capital' || place.planType === 'capital') return 11.8;
   if (v === 'market') return 11.0;
   if (v === 'garrison') return 10.6;
@@ -117,6 +123,8 @@ export class OverlayRenderer {
       season,
       layers,
       demSampler = null,
+      hydroData = null,
+      terrainData = null,
       selectedPlaceId,
       hoveredPlaceId,
       selectedDistrictId,
@@ -216,6 +224,37 @@ export class OverlayRenderer {
         ctx.beginPath(); ctx.moveTo(Math.max(0, mx0), sy); ctx.lineTo(Math.min(viewW, mx1), sy); ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // --- LAYER 2.5: MULTI-SCALE PROGRESSIVE HYDROLOGY (Strahler 4 -> 3 -> 2 -> 1) & MICRO-TERRAIN LOD ---
+    if (hydroData) {
+      drawHydrologyLOD(ctx, {
+        viewW,
+        viewH,
+        w2s,
+        s2w,
+        pxPerKm,
+        zoom,
+        hydroData,
+        worldData,
+        night,
+        pureInk,
+        freeze,
+      });
+    }
+    if (terrainData) {
+      drawTerrainMicroLOD(ctx, {
+        viewW,
+        viewH,
+        w2s,
+        s2w,
+        pxPerKm,
+        zoom,
+        terrainData,
+        night,
+        pureInk,
+        freeze,
+      });
     }
 
     // --- LAYER 3: SUBTLE ANTIQUE BRUSHED OLD ROADS (ON by default) ---
@@ -396,11 +435,13 @@ export class OverlayRenderer {
           if (isSelTL) col = cinnabar;
 
           const letterSpacing = fs * (tl.kind === 'region' ? 0.52 : (tl.kind === 'plain' ? 0.34 : 0.26));
+          const isGrandLabel = tl.kind === 'mountain' || tl.kind === 'cliff' || tl.kind === 'region' || tl.kind === 'water' || (tl.size || 12) >= 13.5;
           ctx.save();
           ctx.globalAlpha = 1;
           drawCurvedCalligraphyLabel(ctx, sPts, tl.name, {
             fontSize: fs,
-            fontWeight: (tl.kind === 'mountain' || tl.kind === 'water') ? '700' : '600',
+            fontWeight: '400',
+            fontRole: isGrandLabel ? 'grand' : 'brush',
             color: col,
             paperTone,
             alpha: tAlpha * sizeAlpha,
@@ -412,6 +453,20 @@ export class OverlayRenderer {
           ctx.restore();
         }
       }
+    }
+
+    // --- LAYER 8.5: DEM-MEASURED SUMMIT SPOT ELEVATIONS (▲ 3,060m — paired with Tanaka Contours toggle, OFF by default) ---
+    if (layers.contours && terrainData) {
+      drawSummitSpotElevations(ctx, {
+        viewW,
+        viewH,
+        w2s,
+        pxPerKm,
+        zoom,
+        terrainData,
+        night,
+        pureInk,
+      });
     }
 
     // --- LAYER 9: CONTINUOUS SEMANTIC-ZOOM SETTLEMENT & CITY INK PLANS (all 82 places, crossfades IN 6.0x -> 9.0x) ---
@@ -496,7 +551,7 @@ export class OverlayRenderer {
       ctx.restore();
     }
 
-    // Pass 10b: 100% World-Space Woodblock Settlement Labels (Tier 3 -> Tier 2 -> Tier 1, selected on top)
+    // Pass 10b: 100% World-Space Hand-Brushed Settlement Labels (Tier 3 -> Tier 2 -> Tier 1, selected on top)
     const labelOrder = visiblePlaces.slice().sort((a, b) => {
       const aHot = a.isSel ? 2 : (a.isHov ? 1 : 0);
       const bHot = b.isSel ? 2 : (b.isHov ? 1 : 0);
@@ -529,7 +584,7 @@ export class OverlayRenderer {
       }
 
       const isTier1 = p.tier === 1;
-      const worldKmFont = isTier1 ? 16.8 : (p.tier === 2 ? 11.2 : 7.8);
+      const worldKmFont = isTier1 ? 16.8 : (p.tier === 2 ? 11.4 : 8.0);
       const fontSize = worldKmFont * pxPerKm;
       const minFs = isTier1 ? 4.5 : 5.5;
       if (fontSize < minFs) continue;
@@ -547,7 +602,8 @@ export class OverlayRenderer {
       ctx.globalAlpha = 1;
       drawPaperInkText(ctx, p.name, sx, ly, {
         fontSize,
-        fontWeight: (isTier1 || isSel) ? '700' : '600',
+        fontWeight: '400',
+        fontRole: isTier1 ? 'grand' : 'brush',
         color: col,
         paperTone,
         alpha: finalAlpha,
@@ -595,7 +651,8 @@ export class OverlayRenderer {
           ctx.globalAlpha = 1;
           drawPaperInkText(ctx, displayTitle, sx, sy, {
             fontSize: titleFs,
-            fontWeight: '700',
+            fontWeight: '400',
+            fontRole: 'grand',
             color: isSelFac ? cinnabar : ink,
             paperTone,
             alpha: fAlpha * sizeFade,
@@ -608,7 +665,8 @@ export class OverlayRenderer {
           if (fac.subtitle && subFs >= 6.0) {
             drawPaperInkText(ctx, fac.subtitle, sx, sy + 20 * pxPerKm, {
               fontSize: subFs,
-              fontWeight: '500',
+              fontWeight: '400',
+              fontRole: 'brush',
               color: inkSoft,
               paperTone,
               alpha: fAlpha * ovSmoothstep(6.0, 8.8, subFs),
@@ -651,7 +709,8 @@ export class OverlayRenderer {
           ctx.globalAlpha = 1;
           drawPaperInkText(ctx, worldData.meta.title || '변경 교차로 여지도', tx + 50 * pxPerKm, ty + 2 * pxPerKm, {
             fontSize: titleFs,
-            fontWeight: '700',
+            fontWeight: '400',
+            fontRole: 'grand',
             color: ink,
             paperTone,
             alpha: cAlpha * ovSmoothstep(6.0, 9.0, titleFs),
@@ -669,7 +728,8 @@ export class OverlayRenderer {
               ty + 29 * pxPerKm,
               {
                 fontSize: subFs,
-                fontWeight: '500',
+                fontWeight: '400',
+                fontRole: 'brush',
                 color: inkSoft,
                 paperTone,
                 alpha: cAlpha * ovSmoothstep(5.5, 8.0, subFs),

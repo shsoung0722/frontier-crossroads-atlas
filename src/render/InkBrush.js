@@ -7,7 +7,13 @@
 // seal stamps (낙관/주인).
 // ============================================================================
 
-const _INK_SERIF_STACK = '"Noto Serif KR", "Gowun Batang", "AppleMyungjo", "Batang", Georgia, serif';
+const _INK_GRAND_STACK = '"ChosunGs", "YiSunShin", "Noto Serif KR", "Gowun Batang", Georgia, serif';
+const _INK_BRUSH_STACK = '"YiSunShin", "ChosunGs", "Gowun Batang", "Noto Serif KR", Georgia, serif';
+const _INK_SERIF_STACK = _INK_BRUSH_STACK;
+
+function _inkFontStack(fontRole) {
+  return fontRole === 'grand' ? _INK_GRAND_STACK : _INK_BRUSH_STACK;
+}
 
 export function makeRng(seed) {
   let s = (seed >>> 0) || 0x9e3779b9;
@@ -332,7 +338,7 @@ export function drawCinnabarSeal(ctx, x, y, text, size = 24, night = false, seed
   if (chars.length === 4) {
     // Classic 2x2 seal layout (top-right -> bottom-right -> top-left -> bottom-left)
     const fs = Math.round(size * 0.34);
-    ctx.font = `700 ${fs}px ${_INK_SERIF_STACK}`;
+    ctx.font = `700 ${fs}px ${_INK_GRAND_STACK}`;
     const off = size * 0.19;
     ctx.fillText(chars[0],  off, -off * 0.95);
     ctx.fillText(chars[1],  off,  off * 1.05);
@@ -341,39 +347,268 @@ export function drawCinnabarSeal(ctx, x, y, text, size = 24, night = false, seed
   } else if (chars.length === 2) {
     // Vertical 2-char seal
     const fs = Math.round(size * 0.38);
-    ctx.font = `700 ${fs}px ${_INK_SERIF_STACK}`;
+    ctx.font = `700 ${fs}px ${_INK_GRAND_STACK}`;
     ctx.fillText(chars[0], 0, -size * 0.19);
     ctx.fillText(chars[1], 0,  size * 0.21);
   } else {
     const fs = Math.round(size * 0.42);
-    ctx.font = `700 ${fs}px ${_INK_SERIF_STACK}`;
+    ctx.font = `700 ${fs}px ${_INK_GRAND_STACK}`;
     ctx.fillText(chars.slice(0, 2).join(''), 0, 1);
   }
   ctx.restore();
 }
 
-// Helper: draw a single text string (with optional custom letterSpacing) using current ctx fill/shadow state
-function _inkFillTextSpaced(ctx, text, x, y, align, letterSpacing) {
-  if (!letterSpacing || letterSpacing <= 0.05) {
-    ctx.textAlign = align;
-    ctx.fillText(text, x, y);
-    return;
+// ============================================================================
+// AUTHENTIC HAND-BRUSHED KOREAN CALLIGRAPHY ENGINE (조선궁서체 + 이순신체)
+// ----------------------------------------------------------------------------
+// Eliminates sterile "typed text" uniformity via 4 classical brush physics:
+//   1. Per-glyph 입필/중봉/출필 scale & wrist tilt variation (deterministic)
+//   2. Natural baseline/lateral breath & kerning rhythm (non-mechanical spacing)
+//   3. Wet-to-dry ink depletion cycle (re-dips every 4..6 glyphs)
+//   4. LRU-cached 2x supersampled Hanji capillary micro-bleed & dry-brush
+//      (feibai 飛白) paper-tooth grain stamps for 60fps organic ink texture!
+// ============================================================================
+
+const _INK_STAMP_CACHE = new Map();
+const _INK_STAMP_MAX = 340;
+let _inkFeibaiCanvas = null;
+
+export function clearInkTextCache() {
+  _INK_STAMP_CACHE.clear();
+}
+
+function _inkTextHash(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
   }
+  return (h & 0x7fffffff) || 17;
+}
+
+// Pre-baked 128x128 Hanji mulberry-fibre dry-brush (feibai 飛白) erosion tile
+function _inkGetFeibaiTile() {
+  if (_inkFeibaiCanvas) return _inkFeibaiCanvas;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const rng = makeRng(44927);
+  g.clearRect(0, 0, 128, 128);
+  // Microscopic horizontal & diagonal mulberry paper tooth specks
+  for (let i = 0; i < 640; i++) {
+    const x = rng() * 128;
+    const y = rng() * 128;
+    const len = 1.2 + rng() * 5.2;
+    const ang = (rng() - 0.5) * 0.65;
+    const a = 0.08 + rng() * 0.24;
+    g.strokeStyle = `rgba(0,0,0,${a.toFixed(3)})`;
+    g.lineWidth = 0.55 + rng() * 0.9;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.stroke();
+  }
+  // Fine paper pores (tiny tooth pits where brush skips ink)
+  for (let i = 0; i < 420; i++) {
+    const x = rng() * 128;
+    const y = rng() * 128;
+    const r = 0.35 + rng() * 0.85;
+    g.fillStyle = `rgba(0,0,0,${(0.10 + rng() * 0.26).toFixed(3)})`;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  _inkFeibaiCanvas = c;
+  return c;
+}
+
+// Deterministic per-glyph hand-brushed calligraphy kinetics
+function _inkGlyphKinetics(ch, idx, textSeed, isGrand, brushIndex) {
+  const code = ch.charCodeAt(0) || 1;
+  const h1 = hash2(idx * 17 + code, textSeed, 11);
+  const h2 = hash2(idx * 23 + code, textSeed, 29);
+  const h3 = hash2(idx * 31 + code, textSeed, 47);
+  const h4 = hash2(idx * 41 + code, textSeed, 71);
+  const h5 = hash2(idx * 53 + code, textSeed, 97);
+
+  // First stroke 입필 slightly commanding (+4.5%); organic ±4.2% size breath thereafter
+  const entryBoost = brushIndex === 0 ? 1.045 : 1.0;
+  const scaleVar = isGrand ? 0.068 : 0.092;
+  const scale = entryBoost * (1.0 + (h1 - 0.5) * scaleVar);
+
+  // Subtle natural brush wrist tilt (±1.45° grand 궁서체, ±2.15° flowing 이순신체)
+  const tiltRange = isGrand ? 0.050 : 0.075;
+  const tilt = (h2 - 0.5) * tiltRange;
+
+  // Vertical baseline sway & horizontal hand breath (normalized to fontSize)
+  const dyRatio = (h3 - 0.5) * (isGrand ? 0.056 : 0.076);
+  const dxRatio = (h4 - 0.5) * (isGrand ? 0.024 : 0.036);
+  const kernRatio = (h5 - 0.5) * (isGrand ? 0.044 : 0.062);
+
+  // Wet-to-dry ink depletion cycle (brush dips fresh every 5 glyphs!)
+  const dipPeriod = 5 + (textSeed % 2);
+  const phase = brushIndex % dipPeriod;
+  const dipCurve = phase === 0 ? 1.00 : (phase === 1 ? 0.94 : (phase === 2 ? 0.89 : (phase === 3 ? 0.84 : (phase === 4 ? 0.81 : 0.96))));
+  const inkLoad = Math.max(0.76, Math.min(1.0, dipCurve + (h1 - 0.5) * 0.05));
+
+  return { scale, tilt, dxRatio, dyRatio, kernRatio, inkLoad };
+}
+
+// Build or fetch a 2x supersampled Hanji hand-brushed calligraphy sprite
+function _inkGetBrushedSprite(text, renderFs, fontWeight, fontRole, inkColor, letterSpacing, night) {
+  const qFs = renderFs < 24 ? Math.round(renderFs * 2) / 2 : Math.round(renderFs);
+  const qLs = Math.round((letterSpacing || 0) * 4) / 4;
+  const key = `${text}|${qFs}|${fontWeight}|${fontRole}|${inkColor}|${qLs}|${night ? 1 : 0}`;
+  const hit = _INK_STAMP_CACHE.get(key);
+  if (hit) {
+    // Refresh LRU recency
+    _INK_STAMP_CACHE.delete(key);
+    _INK_STAMP_CACHE.set(key, hit);
+    return hit;
+  }
+
+  if (typeof document === 'undefined') return null;
+  const isGrand = fontRole === 'grand';
+  const stack = _inkFontStack(fontRole);
+  const chars = Array.from(text);
+  const textSeed = _inkTextHash(text);
+
+  // Supersampling ratio for silky edge bleed & dry-brush tooth
+  const ss = qFs <= 40 ? 2 : 1.5;
+  const pad = Math.ceil(qFs * 0.42) + 4;
+
+  // Measure per-glyph layout
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = `${fontWeight} ${qFs}px ${stack}`;
+  const layout = [];
+  let cursorX = 0;
+  let brushIdx = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const baseW = probe.measureText(ch).width;
+    if (ch === ' ') {
+      cursorX += baseW + qLs * 0.72;
+      continue;
+    }
+    const kin = _inkGlyphKinetics(ch, i, textSeed, isGrand, brushIdx++);
+    const adv = baseW * (0.96 + 0.04 * kin.scale) + qLs + kin.kernRatio * qFs;
+    layout.push({
+      ch,
+      cx: cursorX + baseW * 0.5 + kin.dxRatio * qFs,
+      cy: kin.dyRatio * qFs,
+      kin,
+    });
+    cursorX += adv;
+  }
+  const totalW = Math.max(4, cursorX - (chars.length > 0 ? qLs : 0));
+  const logicalW = Math.ceil(totalW + pad * 2);
+  const logicalH = Math.ceil(qFs * 1.55 + pad * 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(2, Math.round(logicalW * ss));
+  canvas.height = Math.max(2, Math.round(logicalH * ss));
+  const g = canvas.getContext('2d');
+  g.scale(ss, ss);
+  g.font = `${fontWeight} ${qFs}px ${stack}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const originX = pad;
+  const originY = logicalH * 0.5;
+
+  // 1. Subtle Hanji capillary wet-ink micro-bleed (softens razor-sharp vector glyph outlines!)
+  const bleedR = Math.max(0.24, Math.min(0.68, qFs * 0.024));
+  const bleedOffsets = [
+    [-bleedR, 0],
+    [bleedR, 0],
+    [0, bleedR * 0.82],
+  ];
+  g.fillStyle = inkColor;
+  for (let b = 0; b < bleedOffsets.length; b++) {
+    const [bx, by] = bleedOffsets[b];
+    for (let i = 0; i < layout.length; i++) {
+      const it = layout[i];
+      g.save();
+      g.globalAlpha = 0.14 * it.kin.inkLoad;
+      g.translate(originX + it.cx + bx, originY + it.cy + by);
+      g.rotate(it.kin.tilt);
+      g.scale(it.kin.scale, it.kin.scale);
+      g.fillText(it.ch, 0, 0);
+      g.restore();
+    }
+  }
+
+  // 2. Primary hand-brushed glyph strokes with ink-depletion cadence
+  for (let i = 0; i < layout.length; i++) {
+    const it = layout[i];
+    g.save();
+    g.globalAlpha = it.kin.inkLoad;
+    g.translate(originX + it.cx, originY + it.cy);
+    g.rotate(it.kin.tilt);
+    g.scale(it.kin.scale, it.kin.scale);
+    g.fillText(it.ch, 0, 0);
+    g.restore();
+  }
+
+  // 3. Dry-brush (feibai 飛白) Xuan-paper mulberry tooth breakthrough (skip tiny micro text < 9px)
+  const tile = qFs >= 9 ? _inkGetFeibaiTile() : null;
+  if (tile) {
+    const pat = g.createPattern(tile, 'repeat');
+    if (pat) {
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      g.globalAlpha = night ? 0.11 : (isGrand ? 0.14 : 0.18);
+      g.translate(-(textSeed % 97), -((textSeed * 7) % 89));
+      g.fillStyle = pat;
+      g.fillRect(textSeed % 97, (textSeed * 7) % 89, logicalW, logicalH);
+      g.restore();
+    }
+  }
+
+  const entry = {
+    canvas,
+    logicalW,
+    logicalH,
+    totalW,
+    pad,
+    renderFs: qFs,
+    centerY: originY,
+  };
+  _INK_STAMP_CACHE.set(key, entry);
+  if (_INK_STAMP_CACHE.size > _INK_STAMP_MAX) {
+    const oldest = _INK_STAMP_CACHE.keys().next().value;
+    _INK_STAMP_CACHE.delete(oldest);
+  }
+  return entry;
+}
+
+// Helper: draw brushed horizontal text directly (used for soft paper-breath halo pass)
+function _inkFillTextSpaced(ctx, text, x, y, align, letterSpacing, fontSize = 14, isGrand = false) {
   const chars = Array.from(text);
   const n = chars.length;
-  if (n <= 1) {
+  if (n === 0) return;
+  if (n === 1) {
     ctx.textAlign = align;
     ctx.fillText(text, x, y);
     return;
   }
+  const textSeed = _inkTextHash(text);
   const widths = new Float64Array(n);
   let totalW = 0;
+  let brushIdx = 0;
+  const kins = new Array(n);
   for (let i = 0; i < n; i++) {
     const w = ctx.measureText(chars[i]).width;
     widths[i] = w;
-    totalW += w;
+    if (chars[i] !== ' ') {
+      kins[i] = _inkGlyphKinetics(chars[i], i, textSeed, isGrand, brushIdx++);
+      totalW += w * (0.96 + 0.04 * kins[i].scale) + letterSpacing + kins[i].kernRatio * fontSize;
+    } else {
+      totalW += w + letterSpacing * 0.72;
+    }
   }
-  totalW += letterSpacing * (n - 1);
+  totalW -= letterSpacing;
 
   let cursor = x;
   if (align === 'center') cursor = x - totalW * 0.5;
@@ -383,17 +618,27 @@ function _inkFillTextSpaced(ctx, text, x, y, align, letterSpacing) {
   for (let i = 0; i < n; i++) {
     const w = widths[i];
     if (chars[i] !== ' ') {
-      ctx.fillText(chars[i], cursor + w * 0.5, y);
+      const k = kins[i];
+      ctx.save();
+      ctx.translate(cursor + w * 0.5 + k.dxRatio * fontSize, y + k.dyRatio * fontSize);
+      ctx.rotate(k.tilt);
+      ctx.scale(k.scale, k.scale);
+      ctx.fillText(chars[i], 0, 0);
+      ctx.restore();
+      cursor += w * (0.96 + 0.04 * k.scale) + letterSpacing + k.kernRatio * fontSize;
+    } else {
+      cursor += w + letterSpacing * 0.72;
     }
-    cursor += w + letterSpacing;
   }
 }
 
-// 2-Pass Jonathon Roberts / Curtis Woodblock Ink-Absorption Typography
-// ZERO hard digital strokeText sticker outlines — paper grain breathes through ink!
+// 2-Pass Hand-Brushed Hanji Ink-Absorption Calligraphy (ChosunGs / YiSunShin)
+// Pass 1: Soft feathered paper breath lifting dark mountain hachures underneath (ZERO strokeText!)
+// Pass 2: Cached 2x supersampled organic brush + capillary bleed + feibai sprite soaked into Xuan paper!
 export function drawPaperInkText(ctx, text, x, y, {
   fontSize = 14,
   fontWeight = '700',
+  fontRole = 'brush',
   color,
   paperTone,
   alpha = 1,
@@ -407,11 +652,20 @@ export function drawPaperInkText(ctx, text, x, y, {
 
   const inkColor = color ?? (night ? 'rgba(224, 234, 230, 0.92)' : 'rgba(24, 20, 15, 0.92)');
   const rawPaperTone = paperTone ?? (night ? 'rgba(15, 22, 25, 0.58)' : 'rgba(243, 236, 220, 0.58)');
+  const isGrand = fontRole === 'grand';
+  const stack = _inkFontStack(fontRole);
+  // ChosunGs & YiSunShin are single-weight authentic calligraphy faces; normalize to 400 to avoid fake browser faux-bold bloat!
+  const cleanWeight = (fontRole === 'grand' || fontRole === 'brush') ? '400' : fontWeight;
 
   ctx.save();
   const baseAlpha = ctx.globalAlpha * alpha;
-  ctx.font = `${fontWeight} ${fontSize}px ${_INK_SERIF_STACK}`;
+  ctx.font = `${cleanWeight} ${fontSize}px ${stack}`;
   ctx.textBaseline = baseline;
+
+  // Compute middle-aligned anchor Y for sprite placement
+  let midY = y;
+  if (baseline === 'bottom' || baseline === 'alphabetic') midY = y - fontSize * 0.50;
+  else if (baseline === 'top' || baseline === 'hanging') midY = y + fontSize * 0.50;
 
   // Pass 1: Soft feathered paper breath lifting dark mountain hatching underneath (ZERO strokeText!)
   if (softClear) {
@@ -422,35 +676,59 @@ export function drawPaperInkText(ctx, text, x, y, {
     ctx.shadowOffsetY = 0;
     ctx.fillStyle = breath.solid;
 
-    // Wide cloud-soft paper breath
-    ctx.shadowBlur = Math.max(4, fontSize * 0.58);
-    ctx.globalAlpha = baseAlpha * Math.min(0.68, breath.alpha * 1.22);
-    _inkFillTextSpaced(ctx, text, x, y, align, letterSpacing);
+    ctx.shadowBlur = Math.max(4, fontSize * 0.56);
+    ctx.globalAlpha = baseAlpha * Math.min(0.68, breath.alpha * 1.20);
+    ctx.textBaseline = 'middle';
+    _inkFillTextSpaced(ctx, text, x, midY, align, letterSpacing, fontSize, isGrand);
 
-    // Subtle closer feathered breath to lift dense black mountain crevices right behind strokes
     if (fontSize >= 7.5) {
       ctx.shadowBlur = Math.max(2.4, fontSize * 0.28);
-      ctx.globalAlpha = baseAlpha * Math.min(0.62, breath.alpha * 0.88);
-      _inkFillTextSpaced(ctx, text, x, y, align, letterSpacing);
+      ctx.globalAlpha = baseAlpha * Math.min(0.62, breath.alpha * 0.86);
+      _inkFillTextSpaced(ctx, text, x, midY, align, letterSpacing, fontSize, isGrand);
     }
   }
 
-  // Pass 2: Sumi-e woodblock ink soaked into Xuan paper (multiply in light modes)
+  // Pass 2: Hand-brushed capillary-bleed & feibai calligraphy stamp soaked into Xuan paper!
   ctx.shadowColor = 'transparent';
   ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = night ? 'source-over' : 'multiply';
   ctx.globalAlpha = baseAlpha;
-  ctx.fillStyle = inkColor;
-  _inkFillTextSpaced(ctx, text, x, y, align, letterSpacing);
+
+  // Cap cached sprite render size at 88px & scale smoothly above 88px for 60fps zoom!
+  const renderFs = Math.min(88, fontSize);
+  const scaleFactor = fontSize / renderFs;
+  const scaledLs = letterSpacing / scaleFactor;
+  const sprite = _inkGetBrushedSprite(text, renderFs, cleanWeight, fontRole, inkColor, scaledLs, night);
+
+  if (sprite) {
+    const drawScale = fontSize / sprite.renderFs;
+    const drawW = sprite.logicalW * drawScale;
+    const drawH = sprite.logicalH * drawScale;
+    const textDrawW = sprite.totalW * drawScale;
+    const padDraw = sprite.pad * drawScale;
+
+    let leftX = x - padDraw;
+    if (align === 'center') leftX = x - textDrawW * 0.5 - padDraw;
+    else if (align === 'right' || align === 'end') leftX = x - textDrawW - padDraw;
+
+    const topY = midY - sprite.centerY * drawScale;
+    ctx.drawImage(sprite.canvas, leftX, topY, drawW, drawH);
+  } else {
+    ctx.fillStyle = inkColor;
+    ctx.textBaseline = 'middle';
+    _inkFillTextSpaced(ctx, text, x, midY, align, letterSpacing, fontSize, isGrand);
+  }
 
   ctx.restore();
 }
 
-// Curved & Vertical East Asian Woodblock Topography Calligraphy Label
-// Uses the same 2-pass feathered paper breath + multiply ink soak (no sticker halo!)
+// Curved & Vertical East Asian Hand-Brushed Topography Calligraphy Label
+// Authentic traditional 세로쓰기 & curved mountain/river calligraphy with per-glyph
+// wrist tilt, 입필 scale, organic column breath, ink-depletion cadence, and wet micro-bleed!
 export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
   fontSize = 15,
-  fontWeight = '700',
+  fontWeight = '400',
+  fontRole = 'grand',
   color,
   paperTone,
   halo,
@@ -464,29 +742,41 @@ export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
 
   const inkColor = color ?? (night ? 'rgba(220, 230, 226, 0.90)' : 'rgba(28, 24, 19, 0.88)');
   const rawPaperTone = paperTone ?? halo ?? (night ? 'rgba(15, 22, 25, 0.58)' : 'rgba(243, 236, 220, 0.58)');
+  const isGrand = fontRole === 'grand';
+  const stack = _inkFontStack(fontRole);
+  const cleanWeight = (fontRole === 'grand' || fontRole === 'brush') ? '400' : fontWeight;
   const chars = Array.from(text);
+  const textSeed = _inkTextHash(text);
 
   ctx.save();
   const baseAlpha = ctx.globalAlpha * alpha;
-  ctx.font = `${fontWeight} ${fontSize}px ${_INK_SERIF_STACK}`;
+  ctx.font = `${cleanWeight} ${fontSize}px ${stack}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Compute glyph positions [{ ch, x, y, ang }]
+  // Compute glyph positions [{ ch, x, y, ang, kin }]
   const glyphs = [];
 
   if (vertical || screenPts.length === 1) {
-    // Traditional upright East Asian vertical column (세로쓰기)
-    const step = fontSize + letterSpacing * 0.42;
-    const weights = chars.map((ch) => (ch === ' ' ? step * 0.45 : step));
+    // Traditional upright East Asian vertical calligraphy column (세로쓰기)
+    const step = fontSize * 1.06 + letterSpacing * 0.36;
+    const weights = chars.map((ch) => (ch === ' ' ? step * 0.42 : step));
     const span = weights.reduce((a, b) => a + b, 0) - step;
 
     if (screenPts.length === 1) {
       const [cx, cy] = screenPts[0];
       let cursor = cy - span * 0.5;
+      let bIdx = 0;
       for (let i = 0; i < chars.length; i++) {
         if (chars[i] !== ' ') {
-          glyphs.push({ ch: chars[i], x: cx, y: cursor, ang: 0 });
+          const kin = _inkGlyphKinetics(chars[i], i, textSeed, isGrand, bIdx++);
+          glyphs.push({
+            ch: chars[i],
+            x: cx + kin.dxRatio * fontSize * 1.35,
+            y: cursor + kin.dyRatio * fontSize * 0.85,
+            ang: kin.tilt,
+            kin,
+          });
         }
         cursor += weights[i];
       }
@@ -530,10 +820,18 @@ export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
 
       const scaleStep = totalLen > 20 && span > totalLen * 1.15 ? (totalLen * 1.15) / span : 1.0;
       let distCursor = (totalLen - span * scaleStep) * 0.5;
+      let bIdx = 0;
       for (let i = 0; i < chars.length; i++) {
         if (chars[i] !== ' ') {
           const [gx, gy] = sampleXY(distCursor);
-          glyphs.push({ ch: chars[i], x: gx, y: gy, ang: 0 });
+          const kin = _inkGlyphKinetics(chars[i], i, textSeed, isGrand, bIdx++);
+          glyphs.push({
+            ch: chars[i],
+            x: gx + kin.dxRatio * fontSize * 1.35,
+            y: gy + kin.dyRatio * fontSize * 0.75,
+            ang: kin.tilt,
+            kin,
+          });
         }
         distCursor += weights[i] * scaleStep;
       }
@@ -553,7 +851,8 @@ export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
       ctx.restore();
       drawPaperInkText(ctx, text, curve[0][0], curve[0][1], {
         fontSize,
-        fontWeight,
+        fontWeight: cleanWeight,
+        fontRole,
         color: inkColor,
         paperTone: rawPaperTone,
         alpha,
@@ -587,6 +886,7 @@ export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
     };
 
     const tanSpan = Math.min(fontSize * 0.48, totalLen * 0.08);
+    let bIdx = 0;
     for (let i = 0; i < chars.length; i++) {
       const cw = charWidths[i] * scaleStep;
       const mid = distCursor + cw * 0.5;
@@ -595,25 +895,33 @@ export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
         const [ax, ay] = samplePoint(mid - tanSpan);
         const [bx, by] = samplePoint(mid + tanSpan);
         const rawAng = Math.atan2(by - ay, bx - ax);
-        const ang = Math.max(-0.92, Math.min(0.92, rawAng));
-        glyphs.push({ ch: chars[i], x: px, y: py, ang });
+        const clampedAng = Math.max(-0.92, Math.min(0.92, rawAng));
+        const kin = _inkGlyphKinetics(chars[i], i, textSeed, isGrand, bIdx++);
+        const nx = -Math.sin(clampedAng);
+        const ny = Math.cos(clampedAng);
+        glyphs.push({
+          ch: chars[i],
+          x: px + nx * (kin.dyRatio * fontSize),
+          y: py + ny * (kin.dyRatio * fontSize),
+          ang: clampedAng + kin.tilt,
+          kin,
+        });
       }
       distCursor += cw;
     }
   }
 
-  const drawGlyphPass = () => {
+  const drawGlyphPass = (useInkLoad, ox = 0, oy = 0, alphaMul = 1.0) => {
+    const startA = ctx.globalAlpha;
     for (let i = 0; i < glyphs.length; i++) {
       const g = glyphs[i];
-      if (Math.abs(g.ang) < 1e-3) {
-        ctx.fillText(g.ch, g.x, g.y);
-      } else {
-        ctx.save();
-        ctx.translate(g.x, g.y);
-        ctx.rotate(g.ang);
-        ctx.fillText(g.ch, 0, 0);
-        ctx.restore();
-      }
+      ctx.save();
+      ctx.globalAlpha = startA * alphaMul * (useInkLoad ? g.kin.inkLoad : 1.0);
+      ctx.translate(g.x + ox, g.y + oy);
+      if (Math.abs(g.ang) > 1e-4) ctx.rotate(g.ang);
+      ctx.scale(g.kin.scale, g.kin.scale);
+      ctx.fillText(g.ch, 0, 0);
+      ctx.restore();
     }
   };
 
@@ -626,24 +934,28 @@ export function drawCurvedCalligraphyLabel(ctx, screenPts, text, {
     ctx.shadowOffsetY = 0;
     ctx.fillStyle = breath.solid;
 
-    ctx.shadowBlur = Math.max(4, fontSize * 0.58);
-    ctx.globalAlpha = baseAlpha * Math.min(0.68, breath.alpha * 1.22);
-    drawGlyphPass();
+    ctx.shadowBlur = Math.max(4, fontSize * 0.56);
+    ctx.globalAlpha = baseAlpha * Math.min(0.68, breath.alpha * 1.20);
+    drawGlyphPass(false);
 
     if (fontSize >= 8) {
       ctx.shadowBlur = Math.max(2.4, fontSize * 0.28);
-      ctx.globalAlpha = baseAlpha * Math.min(0.62, breath.alpha * 0.88);
-      drawGlyphPass();
+      ctx.globalAlpha = baseAlpha * Math.min(0.62, breath.alpha * 0.86);
+      drawGlyphPass(false);
     }
   }
 
-  // Pass 2: Sumi-e woodblock ink soaked into Xuan paper
+  // Pass 2: Hanji capillary wet-ink micro-bleed + organic ink-depleted calligraphy soak!
   ctx.shadowColor = 'transparent';
   ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = night ? 'source-over' : 'multiply';
   ctx.globalAlpha = baseAlpha;
   ctx.fillStyle = inkColor;
-  drawGlyphPass();
+
+  const bleed = Math.max(0.24, Math.min(0.65, fontSize * 0.022));
+  drawGlyphPass(true, -bleed, 0, 0.16);
+  drawGlyphPass(true, bleed, bleed * 0.65, 0.16);
+  drawGlyphPass(true, 0, 0, 0.96);
 
   ctx.restore();
 }

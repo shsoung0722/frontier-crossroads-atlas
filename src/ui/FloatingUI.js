@@ -90,6 +90,7 @@ export class FloatingUI {
       fileImportJson: document.getElementById('file-import-json'),
 
       layersPop: document.getElementById('layers-popover'),
+      chkContours: document.getElementById('chk-contours'),
       chkBorders: document.getElementById('chk-borders'),
       chkTerrainLabels: document.getElementById('chk-terrainLabels'),
       chkOldRoads: document.getElementById('chk-oldRoads'),
@@ -206,6 +207,7 @@ export class FloatingUI {
       if (!input) return;
       input.addEventListener('change', () => actions.setLayer(key, input.checked));
     };
+    bindLayer(el.chkContours, 'contours');
     bindLayer(el.chkBorders, 'borders');
     bindLayer(el.chkTerrainLabels, 'terrainLabels');
     bindLayer(el.chkOldRoads, 'oldRoads');
@@ -327,6 +329,7 @@ export class FloatingUI {
     el.dtabFactions.classList.toggle('is-active', this.activeTab === 'factions');
     el.dtabTerrain.classList.toggle('is-active', this.activeTab === 'terrain');
 
+    if (el.chkContours) el.chkContours.checked = !!state.layers.contours;
     if (el.chkBorders) el.chkBorders.checked = !!state.layers.borders;
     if (el.chkTerrainLabels) el.chkTerrainLabels.checked = !!state.layers.terrainLabels;
     if (el.chkOldRoads) el.chkOldRoads.checked = !!state.layers.oldRoads;
@@ -517,7 +520,7 @@ export class FloatingUI {
     }
 
     // Default orientation card
-    const quickIds = ['d_capital', 'a_garrison', 'confluence', 'c_market'];
+    const quickIds = ['d_capital', 'sacred_peak', 'a_garrison', 'confluence', 'c_market'];
     const quickHtml = quickIds.map((id) => {
       const p = worldData.places.find((x) => x.id === id);
       return p ? `<button type="button" class="link-chip" data-jump-place="${esc(p.id)}">${esc(p.name)}</button>` : '';

@@ -14,6 +14,7 @@
 
 import { PaperInkRenderer } from './gl/PaperInkRenderer.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
+import { clearInkTextCache } from './render/InkBrush.js';
 import {
   hitTestCityDistrict,
   getCityUnitKm,
@@ -36,21 +37,30 @@ async function loadInitialData() {
   if (window.__EMBEDDED_WORLD_DATA__) {
     return clone(window.__EMBEDDED_WORLD_DATA__);
   }
-  const res = await fetch('./world_map_data.json?v=3', { cache: 'no-cache' });
+  const res = await fetch('./world_map_data.json?v=4', { cache: 'no-cache' });
   if (res.ok) return await res.json();
   const res2 = await fetch('/api/world-data', { cache: 'no-store' });
   return await res2.json();
 }
 
+async function loadOptionalJson(embeddedKey, url) {
+  if (window[embeddedKey]) return window[embeddedKey];
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (res.ok) return await res.json();
+  } catch (_) {}
+  return null;
+}
+
 function getAssetUrls() {
   if (window.__EMBEDDED_ASSETS__) return window.__EMBEDDED_ASSETS__;
   return {
-    thaw: './baked/terrain_damchae_thaw.webp',
-    freeze: './baked/terrain_damchae_freeze.webp',
-    pure: './baked/terrain_pureink_thaw.webp',
-    paperAlbedo: './baked/paper_albedo.webp',
-    paperNormal: './baked/paper_normal.webp',
-    demPacked: './baked/dem_packed.webp',
+    thaw: './baked/terrain_damchae_thaw.webp?v=4',
+    freeze: './baked/terrain_damchae_freeze.webp?v=4',
+    pure: './baked/terrain_pureink_thaw.webp?v=4',
+    paperAlbedo: './baked/paper_albedo.webp?v=4',
+    paperNormal: './baked/paper_normal.webp?v=4',
+    demPacked: './baked/dem_packed.webp?v=4',
   };
 }
 
@@ -71,7 +81,11 @@ async function bootstrap() {
   const ovRenderer = new OverlayRenderer(ovCanvas);
   const demSampler = (wx, wy) => glRenderer.sampleTerrainAt(wx, wy);
 
-  let baseWorldData = await loadInitialData();
+  const [baseWorldData, hydroData, terrainData] = await Promise.all([
+    loadInitialData(),
+    loadOptionalJson('__EMBEDDED_HYDRO_DATA__', './baked/hydrology_lod.json?v=4'),
+    loadOptionalJson('__EMBEDDED_TERRAIN_DATA__', './baked/terrain_lod.json?v=4'),
+  ]);
   let worldData = clone(baseWorldData);
 
   const phys0 = getPhysicalViewport();
@@ -90,6 +104,7 @@ async function bootstrap() {
     seasonMix: 0.0,
     targetSeasonMix: 0.0,
     layers: {
+      contours: false,
       borders: false,
       terrainLabels: true,
       oldRoads: true,
@@ -412,6 +427,8 @@ async function bootstrap() {
       season: state.season,
       layers: state.layers,
       demSampler,
+      hydroData,
+      terrainData,
       selectedPlaceId: null,
       hoveredPlaceId: null,
       selectedDistrictId: null,
@@ -887,9 +904,32 @@ async function bootstrap() {
   document.addEventListener('fullscreenchange', () => syncViewportDims(true));
 
   // Load critical 4K plate + Hanji paper + packed DEM immediately, lazy-load freeze & pure in background!
-  await glRenderer.loadAssets(getAssetUrls(), () => {
+  // Also pre-load self-hosted Korean calligraphy fonts (ChosunGs & YiSunShin) so frame 1 renders brushed ink!
+  const fontReadyPromise = (async () => {
+    if (!document.fonts) return;
+    try {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('400 20px "ChosunGs"'),
+          document.fonts.load('400 16px "YiSunShin"'),
+          document.fonts.ready,
+        ]),
+        new Promise((r) => setTimeout(r, 1600)),
+      ]);
+    } catch (_) {}
+    clearInkTextCache();
+  })();
+  document.fonts?.addEventListener?.('loadingdone', () => {
+    clearInkTextCache();
     dirtyOverlay = true;
   });
+
+  await Promise.all([
+    glRenderer.loadAssets(getAssetUrls(), () => {
+      dirtyOverlay = true;
+    }),
+    fontReadyPromise,
+  ]);
   syncViewportDims(false);
   ui.hideBootVeil();
 
@@ -933,7 +973,7 @@ async function bootstrap() {
 
     const ppk = getPxPerKm();
 
-    // 3. WebGL2 full-screen Xuan-paper & sumi-e terrain shader
+    // 3. WebGL2 full-screen Xuan-paper & sumi-e terrain shader (with optional Tanaka illuminated contours!)
     glRenderer.render(state.viewW, state.viewH, state.dpr, {
       cx: state.cx,
       cy: state.cy,
@@ -942,6 +982,7 @@ async function bootstrap() {
       seasonMix: state.seasonMix,
       styleMode: state.styleMode,
       mistAmt: state.layers.mist ? 1.0 : 0.0,
+      contourMix: state.layers.contours ? 1.0 : 0.0,
       time: (now - tStart) * 0.001,
     });
 
@@ -957,6 +998,8 @@ async function bootstrap() {
         season: state.season,
         layers: state.layers,
         demSampler,
+        hydroData,
+        terrainData,
         selectedPlaceId: state.selectedPlaceId,
         hoveredPlaceId: state.hoveredPlaceId,
         selectedDistrictId: state.selectedDistrictId,

@@ -39,6 +39,7 @@ uniform float uZoom;        // zoom factor (1.0 .. 45.0)
 uniform float uSeasonMix;   // 0.0 = thaw, 1.0 = freeze
 uniform float uStyleMode;   // 0 = damchae, 1 = pure ink, 2 = night ink
 uniform float uMistAmt;     // 0.0 .. 1.0
+uniform float uContourMix;  // 0.0 = OFF (default), 1.0 = ON (Tanaka illuminated contours!)
 uniform float uTime;        // seconds
 
 const vec2 WORLD_SIZE = vec2(2200.0, 1400.0);
@@ -71,6 +72,14 @@ float fbmMist(vec2 p) {
   return s;
 }
 
+// Anti-aliased iso-contour band using screen-space derivatives (fwidth)
+float contourLine(float elevM, float interval, float widthPx) {
+  float scaled = elevM / interval;
+  float dist = abs(fract(scaled - 0.5) - 0.5);
+  float fw = max(fwidth(scaled), 1e-4);
+  return 1.0 - smoothstep(0.0, fw * widthPx, dist);
+}
+
 void main() {
   // Screen pixel -> World km coordinate (Y down)
   vec2 screenPx = vec2(vUv.x * uViewport.x, (1.0 - vUv.y) * uViewport.y);
@@ -97,7 +106,6 @@ void main() {
     vec3 mountCol = (uStyleMode > 1.5)
       ? vec3(0.06, 0.08, 0.09)
       : vec3(0.84, 0.80, 0.72) * (0.94 + 0.12 * pAlb.r);
-    // Subtle drop shadow cast by the unfurled scroll onto the silk mounting
     float shadow = smoothstep(0.0, 0.025, borderDist);
     mountCol *= mix(0.82, 1.0, shadow);
     fragColor = vec4(mountCol, 1.0);
@@ -112,7 +120,6 @@ void main() {
 
   // Blend style (Damchae vs Pure Sumi-e) & season (Thaw <-> Freeze)
   vec3 damCol = mix(colThaw, colFreeze, uSeasonMix);
-  // Pure ink freeze desaturates colFreeze smoothly toward warm monochrome hanji
   float lumaF = dot(colFreeze, vec3(0.299, 0.587, 0.114));
   vec3 pureFreeze = mix(vec3(lumaF) * vec3(1.02, 0.99, 0.93), colPure, 0.25);
   vec3 pureCol = mix(colPure, pureFreeze, uSeasonMix);
@@ -125,7 +132,6 @@ void main() {
   float ndl = dot(pNrm, lightDir);
   float toothDetail = mix(0.978, 1.022, pAlb.g);
   float zoomPaperBoost = smoothstep(1.2, 12.0, uZoom);
-  // As you zoom closer into city/village scale, weave crisp organic mulberry grain without seam lines
   col *= mix(1.0, toothDetail * (0.962 + 0.076 * ndl), 0.34 + 0.42 * zoomPaperBoost);
 
   // Gentle water surface shimmer in thaw mode (using dem.b water mask!)
@@ -146,15 +152,56 @@ void main() {
   // Night Ink Scroll mode (야경 먹지 / 금니·청묵 야간 모드)
   if (uStyleMode > 1.5) {
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    // Invert paper/ink elegantly: dark indigo-charcoal silk with luminous pale celadon-ink relief!
     float inkAmt = clamp(1.0 - luma, 0.0, 1.0);
     vec3 nightBase = vec3(0.085, 0.115, 0.130) * (0.92 + 0.18 * pAlb.r);
     vec3 nightInk  = vec3(0.68, 0.76, 0.74);
     vec3 nightWater = vec3(0.11, 0.21, 0.27);
     col = mix(nightBase, nightInk, pow(inkAmt, 0.78) * 0.86);
     col = mix(col, nightWater, dem.b * 0.62);
-    // Warm subtle lantern sheen on embossed paper tooth
     col += vec3(0.03, 0.025, 0.018) * max(0.0, ndl - 0.55);
+  }
+
+  // --- OPTIONAL TANAKA (1950) ILLUMINATED TOPOGRAPHIC CONTOURS (Layer Toggle, Default OFF!) ---
+  if (uContourMix > 0.01) {
+    float elevM = (dem.r * 1.35 - 0.25) * 3200.0;
+    float dryMask = smoothstep(0.55, 0.12, dem.b) * smoothstep(25.0, 75.0, elevM);
+    if (dryMask > 0.01) {
+      // Compute terrain aspect from 2200x1400 DEM for authentic NW-lit Tanaka shading
+      vec2 texel = 1.0 / WORLD_SIZE;
+      float hL = texture(uDemPacked, mapUv - vec2(texel.x, 0.0)).r;
+      float hR = texture(uDemPacked, mapUv + vec2(texel.x, 0.0)).r;
+      float hU = texture(uDemPacked, mapUv - vec2(0.0, texel.y)).r;
+      float hD = texture(uDemPacked, mapUv + vec2(0.0, texel.y)).r;
+      vec2 grad = vec2(hR - hL, hD - hU);
+      float gLen = length(grad);
+      vec2 dir = gLen > 1e-5 ? (grad / gLen) : vec2(0.0, 0.0);
+      // Light from NW (-0.707, -0.707): dot > 0 means NW sunlit (ivory highlight), < 0 means SE shadow (sepia ink)
+      float tanakaLit = clamp(dot(-dir, normalize(vec2(-0.707, -0.707))) * 0.5 + 0.5, 0.0, 1.0);
+
+      // Zoom-adaptive multi-tier contour intervals (300m index -> 150m -> 75m -> 35m!)
+      float c300 = contourLine(elevM, 300.0, 1.75);
+      float c150 = contourLine(elevM, 150.0, 1.20) * smoothstep(0.70, 1.45, uZoom);
+      float c75  = contourLine(elevM, 75.0,  1.05) * smoothstep(1.90, 3.80, uZoom);
+      float c35  = contourLine(elevM, 35.0,  0.95) * smoothstep(4.60, 8.80, uZoom);
+
+      // Gentle attenuation on sheer cliff walls so closely packed lines stay airy
+      float cliffEase = smoothstep(0.84, 0.25, dem.g);
+      float cWeight = max(
+        max(c300 * 0.88, c150 * 0.62),
+        max(c75  * 0.46, c35  * 0.34)
+      ) * (0.58 + 0.42 * cliffEase) * dryMask * uContourMix;
+
+      if (cWeight > 0.005) {
+        bool isNight = uStyleMode > 1.5;
+        // Classic antique copperplate / Swiss Tanaka umber-sepia shadow + luminous cream NW rim
+        vec3 darkContour = isNight ? vec3(0.42, 0.58, 0.56) : vec3(0.40, 0.23, 0.13);
+        vec3 litContour  = isNight ? vec3(0.88, 0.90, 0.82) : vec3(1.00, 0.98, 0.92);
+        float litMix = smoothstep(0.36, 0.68, tanakaLit);
+        vec3 cCol = mix(darkContour, litContour, litMix);
+        float strength = cWeight * mix(0.92, 0.80, litMix);
+        col = mix(col, cCol, clamp(strength, 0.0, 0.86));
+      }
+    }
   }
 
   // Gentle scroll vignette for museum depth (eases out when zoomed deep into cities)
@@ -231,6 +278,7 @@ export class PaperInkRenderer {
       seasonMix: gl.getUniformLocation(prog, 'uSeasonMix'),
       styleMode: gl.getUniformLocation(prog, 'uStyleMode'),
       mistAmt: gl.getUniformLocation(prog, 'uMistAmt'),
+      contourMix: gl.getUniformLocation(prog, 'uContourMix'),
       time: gl.getUniformLocation(prog, 'uTime'),
     };
   }
@@ -387,6 +435,7 @@ export class PaperInkRenderer {
     gl.uniform1f(this.u.seasonMix, cam.seasonMix);
     gl.uniform1f(this.u.styleMode, cam.styleMode);
     gl.uniform1f(this.u.mistAmt, cam.mistAmt);
+    gl.uniform1f(this.u.contourMix, cam.contourMix || 0.0);
     gl.uniform1f(this.u.time, cam.time);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
