@@ -26,7 +26,7 @@ import {
 } from './InkBrush.js';
 import { drawPlaceVignette } from './WoodblockVignette.js';
 import { drawRegionalHamlets } from './RegionalHamlets.js';
-import { drawCityInkPlan } from './CityInkPlan.js';
+import { drawCityInkPlan, hasDetailedPlan } from './CityInkPlan.js';
 
 function ovHexToRgba(hex, a) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '#2e5d56');
@@ -45,6 +45,7 @@ function ovSmoothstep(edge0, edge1, x) {
 function ovGetLabelOffsetKm(place) {
   const v = place.vignette || '';
   const cat = place.cat || '';
+  const name = String(place.name || '');
   if (v === 'capital' || place.planType === 'capital') return 11.8;
   if (v === 'market') return 11.0;
   if (v === 'garrison') return 10.6;
@@ -57,6 +58,7 @@ function ovGetLabelOffsetKm(place) {
   if (v === 'gate') return 8.4;
   if (v === 'citadel' || v === 'mountain' || v === 'mine') return 8.2;
   if (v === 'confluence') return 8.0;
+  if (v === 'relay' || name.includes('역참')) return 8.4;
   if (v === 'town') return 7.6;
   if (v === 'nomad') return 7.4;
   if (v === 'pass' || cat === 'terrain' || cat === 'landmark') return 7.2;
@@ -412,12 +414,12 @@ export class OverlayRenderer {
       }
     }
 
-    // --- LAYER 9: CONTINUOUS SEMANTIC-ZOOM CITY INK PLANS (crossfades IN 6.0x -> 9.0x) ---
+    // --- LAYER 9: CONTINUOUS SEMANTIC-ZOOM SETTLEMENT & CITY INK PLANS (all 82 places, crossfades IN 6.0x -> 9.0x) ---
     if (zoom >= 6.0) {
       const bpAlpha = ovSmoothstep(6.0, 9.0, zoom);
       if (bpAlpha > 0.005) {
         for (const p of (worldData.places || [])) {
-          if (!p.hasPlan) continue;
+          if (!hasDetailedPlan(p)) continue;
           const [sx, sy] = w2s(p.x, p.y);
           const cullR = Math.max(460, 48 * pxPerKm);
           if (sx < -cullR || sx > viewW + cullR || sy < -cullR || sy > viewH + cullR) continue;
@@ -441,7 +443,7 @@ export class OverlayRenderer {
     for (const p of (worldData.places || [])) {
       const isSel = p.id === selectedPlaceId;
       const isHov = p.id === hoveredPlaceId;
-      const planFadeOut = (p.hasPlan && !isEdit) ? (1 - ovSmoothstep(6.0, 9.0, zoom)) : 1.0;
+      const planFadeOut = (hasDetailedPlan(p) && !isEdit) ? (1 - ovSmoothstep(6.0, 9.0, zoom)) : 1.0;
       if (planFadeOut <= 0.005) continue;
 
       let vigAlpha = 1.0;

@@ -7,6 +7,13 @@
 // Topographical Labels).
 // ============================================================================
 
+import {
+  hasDetailedPlan,
+  getEffectiveDistricts,
+  getZoomCtaLabel,
+  getPlanTitleSuffix,
+} from '../render/CityInkPlan.js';
+
 function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -408,7 +415,8 @@ export class FloatingUI {
         return `<button type="button" class="link-chip" data-jump-place="${esc(lp.id)}">${esc(lp.name)} (${km}km)</button>`;
       }).join('');
 
-      const distsHtml = (place.districts || []).map((d) => `
+      const effDistricts = getEffectiveDistricts(place);
+      const distsHtml = effDistricts.map((d) => `
         <li>
           <button type="button" class="district-btn ${d.id === selectedDistrictId ? 'is-active' : ''}" data-select-district="${esc(d.id)}">
             <strong>${esc(d.name)}</strong>
@@ -416,6 +424,9 @@ export class FloatingUI {
           </button>
         </li>
       `).join('');
+      const planSuffix = getPlanTitleSuffix(place);
+      const zoomCta = getZoomCtaLabel(place);
+      const targetInteriorZoom = place.tier === 1 ? 22 : 18;
 
       body.innerHTML = `
         <div class="dossier-cat">${esc(place.kindLabel || CAT_LABELS[place.cat] || '거점')} · E ${place.x}, N ${place.y} km</div>
@@ -424,8 +435,8 @@ export class FloatingUI {
           <span>${esc(place.name)}</span>
         </h3>
         <div class="dossier-actions">
-          ${place.hasPlan
-            ? `<button type="button" class="ink-btn is-active" id="btn-do-cityzoom">도성 내부 확대 (22×)</button>`
+          ${hasDetailedPlan(place)
+            ? `<button type="button" class="ink-btn is-active" id="btn-do-cityzoom">${esc(zoomCta)}</button>`
             : `<button type="button" class="ink-btn subtle" id="btn-do-nearzoom">주변 지형 확대 (5×)</button>`}
           <button type="button" class="ink-btn subtle" id="btn-do-editplace">이 거점 편집</button>
         </div>
@@ -439,7 +450,7 @@ export class FloatingUI {
         </dl>
         ${distsHtml ? `
           <div style="margin-top:14px;">
-            <div class="dossier-cat" style="font-weight:700;">도시 내부 주요 구역 (클릭 시 도성도 집중)</div>
+            <div class="dossier-cat" style="font-weight:700;">내부 주요 구역 (클릭 시 ${esc(planSuffix)} 집중)</div>
             <ul class="district-list">${distsHtml}</ul>
           </div>` : ''}
         ${linksHtml ? `
@@ -450,7 +461,7 @@ export class FloatingUI {
       `;
 
       body.querySelector('#btn-do-cityzoom')?.addEventListener('click', () => {
-        this.actions.flyTo(place.x, place.y, 22);
+        this.actions.flyTo(place.x, place.y, targetInteriorZoom);
       });
       body.querySelector('#btn-do-nearzoom')?.addEventListener('click', () => {
         this.actions.flyTo(place.x, place.y, 5.2);
@@ -626,7 +637,7 @@ export class FloatingUI {
             </div>
 
             <div style="display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--ink-border);">
-              ${p.hasPlan ? `<button type="button" class="ink-btn subtle" id="btn-ed-cityzoom" style="flex:1;justify-content:center;">도성도 보기</button>` : ''}
+              <button type="button" class="ink-btn subtle" id="btn-ed-cityzoom" style="flex:1;justify-content:center;">내부 평면도 보기</button>
               <button type="button" class="ink-btn danger" id="btn-del-place">거점 삭제</button>
             </div>
           </div>

@@ -110,11 +110,13 @@ function _rhTooCloseToNamedPlace(wx, wy, places) {
     const dy = wy - p.y;
     // Fast AABB reject before hypot (covers max 26 km capital clearance)
     if (Math.abs(dx) > 27 || Math.abs(dy) > 27) continue;
-    let minR = 11.0;
+    let minR = 13.5;
     if (p.hasPlan) {
       minR = p.planType === 'capital' ? 26.0 : 21.0;
     } else if (p.tier === 1) {
-      minR = 14.0;
+      minR = 18.0;
+    } else if (p.tier === 2) {
+      minR = 15.5;
     }
     if (dx * dx + dy * dy < minR * minR) return true;
   }

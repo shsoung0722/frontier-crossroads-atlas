@@ -14,7 +14,13 @@
 
 import { PaperInkRenderer } from './gl/PaperInkRenderer.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
-import { hitTestCityDistrict, getCityUnitKm } from './render/CityInkPlan.js';
+import {
+  hitTestCityDistrict,
+  getCityUnitKm,
+  hasDetailedPlan,
+  getEffectiveDistricts,
+  resolveSettlementArchetype,
+} from './render/CityInkPlan.js';
 import { getPlaceHitRadiusPx } from './render/WoodblockVignette.js';
 import { LiveEditor } from './editor/LiveEditor.js';
 import { FloatingUI } from './ui/FloatingUI.js';
@@ -30,7 +36,7 @@ async function loadInitialData() {
   if (window.__EMBEDDED_WORLD_DATA__) {
     return clone(window.__EMBEDDED_WORLD_DATA__);
   }
-  const res = await fetch('./world_map_data.json', { cache: 'no-cache' });
+  const res = await fetch('./world_map_data.json?v=3', { cache: 'no-cache' });
   if (res.ok) return await res.json();
   const res2 = await fetch('/api/world-data', { cache: 'no-store' });
   return await res2.json();
@@ -310,14 +316,27 @@ async function bootstrap() {
   function focusDistrict(placeId, districtId) {
     const p = worldData.places.find((x) => x.id === placeId);
     if (!p) return;
-    const d = (p.districts || []).find((x) => x.id === districtId);
+    const d = getEffectiveDistricts(p).find((x) => x.id === districtId);
     state.selectedPlaceId = placeId;
     state.selectedDistrictId = districtId;
     if (d) {
       const unitKm = getCityUnitKm(p);
-      flyTo(p.x + d.rx * unitKm, p.y + d.ry * unitKm, Math.max(state.zoom, 24));
+      let dx = d.rx * unitKm;
+      let dy = d.ry * unitKm;
+      const arch = resolveSettlementArchetype(p);
+      if ((arch === 'bridge_stone' || arch === 'bridge_wood') && Number.isFinite(p.angle)) {
+        let a = p.angle;
+        if (a > Math.PI * 0.5) a -= Math.PI;
+        if (a <= -Math.PI * 0.5) a += Math.PI;
+        const c = Math.cos(a), s = Math.sin(a);
+        const rx = dx * c - dy * s;
+        const ry = dx * s + dy * c;
+        dx = rx;
+        dy = ry;
+      }
+      flyTo(p.x + dx, p.y + dy, Math.max(state.zoom, p.tier === 1 ? 24 : 21));
     } else {
-      flyTo(p.x, p.y, 22);
+      flyTo(p.x, p.y, p.tier === 1 ? 22 : 18);
     }
     dirtyOverlay = true;
     ui.renderDrawer();
@@ -522,13 +541,13 @@ async function bootstrap() {
       flyTo(WORLD_W * 0.5, WORLD_H * 0.5, 1.0, 480);
     },
     flyToActiveCityPlan: () => {
-      const sel = worldData.places.find((p) => p.id === state.selectedPlaceId && p.hasPlan);
-      const target = sel || worldData.places.find((p) => p.id === 'd_capital') || worldData.places.find((p) => p.hasPlan);
+      const sel = worldData.places.find((p) => p.id === state.selectedPlaceId && hasDetailedPlan(p));
+      const target = sel || worldData.places.find((p) => p.id === 'd_capital') || worldData.places.find((p) => hasDetailedPlan(p));
       if (target) {
         state.selectedPlaceId = target.id;
         editor.selectedType = 'place';
         editor.selectedId = target.id;
-        flyTo(target.x, target.y, 22, 620);
+        flyTo(target.x, target.y, target.tier === 1 ? 22 : 18, 620);
         ui.openDrawer('detail');
       }
     },
@@ -672,7 +691,7 @@ async function bootstrap() {
     let nextHovDist = null;
     if (state.zoom >= 6.5) {
       for (const p of worldData.places) {
-        if (!p.hasPlan) continue;
+        if (!hasDetailedPlan(p)) continue;
         const d = hitTestCityDistrict(p, wx, wy);
         if (d) {
           nextHovPlace = p.id;
@@ -685,7 +704,7 @@ async function bootstrap() {
       let bestDist = Infinity;
       for (const p of worldData.places) {
         if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
-        if (p.hasPlan && state.zoom >= 9.0 && !editor.active) continue;
+        if (hasDetailedPlan(p) && state.zoom >= 9.0 && !editor.active) continue;
         const [px, py] = w2s(p.x, p.y);
         const hitR = getPlaceHitRadiusPx(p, ppkHover, false);
         const dist = Math.hypot(sx - px, sy - py);
@@ -740,10 +759,10 @@ async function bootstrap() {
         return;
       }
 
-      // Inner city district click when zoomed into a city blueprint!
+      // Inner city / village district click when zoomed into any unfolded settlement blueprint!
       if (state.zoom >= 6.5) {
         for (const p of worldData.places) {
-          if (!p.hasPlan) continue;
+          if (!hasDetailedPlan(p)) continue;
           const d = hitTestCityDistrict(p, wx, wy);
           if (d) {
             state.selectedPlaceId = p.id;
@@ -762,7 +781,7 @@ async function bootstrap() {
       let bestDist = Infinity;
       for (const p of worldData.places) {
         if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
-        if (p.hasPlan && state.zoom >= 9.0 && !editor.active) continue;
+        if (hasDetailedPlan(p) && state.zoom >= 9.0 && !editor.active) continue;
         const [px, py] = w2s(p.x, p.y);
         const hitR = getPlaceHitRadiusPx(p, ppkClick, isTouch);
         const dist = Math.hypot(sx - px, sy - py);

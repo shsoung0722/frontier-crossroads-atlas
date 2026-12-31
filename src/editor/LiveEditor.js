@@ -10,7 +10,7 @@
 //   - Auto-save to localStorage + direct PUT /api/world-data disk sync + JSON IO
 // ============================================================================
 
-const STORAGE_KEY = 'world_atlas_ink_ssot_v2';
+const STORAGE_KEY = 'world_atlas_ink_ssot_v3';
 
 export class LiveEditor {
   constructor(getData, setData, onChange, onStatus) {

@@ -85,7 +85,7 @@ void main() {
   float tileScale1 = pow(2.0, oct0 + 1.0) * 0.0022;
 
   vec2 pUv0 = worldKm * tileScale0;
-  vec2 pUv1 = worldKm * tileScale1;
+  vec2 pUv1 = worldKm * tileScale1 + vec2(0.373, 0.619);
   vec3 pAlb = mix(texture(uPaperAlbedo, pUv0).rgb, texture(uPaperAlbedo, pUv1).rgb, octFrac);
   vec3 pNrm0 = texture(uPaperNormal, pUv0).rgb * 2.0 - 1.0;
   vec3 pNrm1 = texture(uPaperNormal, pUv1).rgb * 2.0 - 1.0;
@@ -123,10 +123,10 @@ void main() {
   // Subtle multi-scale paper-tooth embossing & raking oblique paper light (315 deg)
   vec3 lightDir = normalize(vec3(-0.48, -0.42, 0.77));
   float ndl = dot(pNrm, lightDir);
-  float toothDetail = mix(0.97, 1.03, pAlb.g);
+  float toothDetail = mix(0.978, 1.022, pAlb.g);
   float zoomPaperBoost = smoothstep(1.2, 12.0, uZoom);
-  // As you zoom closer into city scale, weave fresh crisp micro-paper grain into the plate!
-  col *= mix(1.0, toothDetail * (0.94 + 0.12 * ndl), 0.35 + 0.45 * zoomPaperBoost);
+  // As you zoom closer into city/village scale, weave crisp organic mulberry grain without seam lines
+  col *= mix(1.0, toothDetail * (0.962 + 0.076 * ndl), 0.34 + 0.42 * zoomPaperBoost);
 
   // Gentle water surface shimmer in thaw mode (using dem.b water mask!)
   if (dem.b > 0.35 && uSeasonMix < 0.85) {

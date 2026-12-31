@@ -10,7 +10,7 @@ import { makeRng, hash2, strokeBrushLine } from './InkBrush.js';
 
 const _WV_VALID_TYPES = new Set([
   'capital', 'garrison', 'citadel', 'mountain', 'gate', 'confluence',
-  'market', 'town', 'port', 'village', 'dunjeon', 'nomad', 'mine',
+  'market', 'town', 'relay', 'port', 'village', 'dunjeon', 'nomad', 'mine',
   'bridge_stone', 'bridge_wood', 'pass',
 ]);
 
@@ -26,12 +26,14 @@ function _wvHashString(str) {
 
 function _wvResolveType(place) {
   if (!place) return 'village';
+  const name = String(place.name || '');
+  const kind = String(place.kindLabel || '');
   const raw = typeof place.vignette === 'string' ? place.vignette.trim().toLowerCase() : '';
+  if ((name.includes('역참') || kind.includes('역참')) && raw !== 'garrison') return 'relay';
   if (_WV_VALID_TYPES.has(raw)) return raw;
 
   const cat = String(place.cat || '').toLowerCase();
   const pt = String(place.planType || '').toLowerCase();
-  const name = String(place.name || '');
 
   if (cat === 'bridge') {
     if ((name.includes('목교') || name.includes('부교')) && !name.includes('석교')) {
@@ -270,36 +272,47 @@ function _wvCurvedTileRoof(ctx, cx, cy, w, h, pal, lw, lwFine, seed, {
   }
 }
 
-// Traditional rounded Korean thatched cottage (초가집)
+// Traditional Korean thatched cottage (초가집 — graceful flared thatch + straw ribs + veranda shadow)
 function _wvThatchedCottage(ctx, cx, cy, w, h, pal, lw, lwFine, seed) {
   const hw = w * 0.5;
-  const eaveY = cy + h * 0.16;
+  const eaveY = cy + h * 0.14;
   const baseY = cy + h * 0.56;
-  const topY = cy - h * 0.52;
+  const topY = cy - h * 0.46;
 
-  // Clay wall body
+  // Clay wall body + shadowed under-eave band (처마 그늘)
   ctx.fillStyle = pal.wallWash;
-  ctx.fillRect(cx - hw * 0.66, eaveY - h * 0.06, w * 0.66, baseY - eaveY + h * 0.06);
+  ctx.fillRect(cx - hw * 0.68, eaveY - h * 0.04, w * 0.68, baseY - eaveY + h * 0.04);
+  ctx.fillStyle = pal.inkSoft;
+  ctx.fillRect(cx - hw * 0.68, eaveY - h * 0.02, w * 0.68, Math.max(0.8, (baseY - eaveY) * 0.24));
+
+  // Corner timber posts & earthen plinth line
   ctx.strokeStyle = pal.inkMid;
   ctx.lineWidth = lwFine;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx - hw * 0.64, eaveY);
-  ctx.lineTo(cx - hw * 0.64, baseY);
-  ctx.lineTo(cx + hw * 0.64, baseY);
-  ctx.lineTo(cx + hw * 0.64, eaveY);
+  ctx.moveTo(cx - hw * 0.66, eaveY); ctx.lineTo(cx - hw * 0.66, baseY);
+  ctx.moveTo(cx + hw * 0.66, eaveY); ctx.lineTo(cx + hw * 0.66, baseY);
+  ctx.moveTo(cx - hw * 0.80, baseY); ctx.lineTo(cx + hw * 0.80, baseY);
+  if (w >= 11) {
+    ctx.moveTo(cx - hw * 0.22, eaveY); ctx.lineTo(cx - hw * 0.22, baseY);
+    ctx.moveTo(cx + hw * 0.22, eaveY); ctx.lineTo(cx + hw * 0.22, baseY);
+  }
   ctx.stroke();
 
-  // Tiny dark doorway
+  // Recessed doorway / lattice window
   if (w >= 7) {
     ctx.fillStyle = pal.inkMid;
-    ctx.fillRect(cx - w * 0.09, eaveY + (baseY - eaveY) * 0.22, w * 0.18, (baseY - eaveY) * 0.76);
+    ctx.fillRect(cx - w * 0.08, eaveY + (baseY - eaveY) * 0.26, w * 0.16, (baseY - eaveY) * 0.72);
   }
 
-  // Soft domed straw thatch roof (초가 지붕)
+  // Graceful hipped Korean straw thatch silhouette (부드러운 곡선 초가 지붕 — not a balloon semicircle!)
+  const rw = w * 0.24;
   ctx.beginPath();
-  ctx.moveTo(cx - hw, eaveY);
-  ctx.bezierCurveTo(cx - hw * 0.85, topY - h * 0.05, cx + hw * 0.85, topY - h * 0.05, cx + hw, eaveY);
-  ctx.quadraticCurveTo(cx, eaveY + h * 0.14, cx - hw, eaveY);
+  ctx.moveTo(cx - rw, topY);
+  ctx.quadraticCurveTo(cx, topY - h * 0.06, cx + rw, topY);
+  ctx.bezierCurveTo(cx + hw * 0.68, topY + h * 0.08, cx + hw * 0.94, topY + h * 0.44, cx + hw, eaveY);
+  ctx.quadraticCurveTo(cx, eaveY + h * 0.11, cx - hw, eaveY);
+  ctx.bezierCurveTo(cx - hw * 0.94, topY + h * 0.44, cx - hw * 0.68, topY + h * 0.08, cx - rw, topY);
   ctx.closePath();
   ctx.fillStyle = pal.warmWash;
   ctx.fill();
@@ -308,13 +321,27 @@ function _wvThatchedCottage(ctx, cx, cy, w, h, pal, lw, lwFine, seed) {
   ctx.lineJoin = 'round';
   ctx.stroke();
 
-  // Straw ridge rope stroke (용마름)
+  // Delicate diagonal straw-thatch hatch ticks (이엉 결) when legible
+  if (w >= 10) {
+    ctx.strokeStyle = pal.inkSoft;
+    ctx.lineWidth = Math.max(0.4, lwFine * 0.78);
+    const ribs = w >= 18 ? 5 : 3;
+    ctx.beginPath();
+    for (let i = 1; i <= ribs; i++) {
+      const f = i / (ribs + 1) - 0.5;
+      ctx.moveTo(cx + f * rw * 1.6, topY + h * 0.12);
+      ctx.lineTo(cx + f * w * 0.82, eaveY - h * 0.02);
+    }
+    ctx.stroke();
+  }
+
+  // Braided straw ridge rope (용마름)
   ctx.strokeStyle = pal.inkMid;
-  ctx.lineWidth = lwFine;
-  const wob = (hash2(seed, 5, 2) - 0.5) * h * 0.06;
+  ctx.lineWidth = lwFine * 1.05;
+  const wob = (hash2(seed, 5, 2) - 0.5) * h * 0.05;
   ctx.beginPath();
-  ctx.moveTo(cx - hw * 0.42, topY + h * 0.18 + wob);
-  ctx.quadraticCurveTo(cx, topY + h * 0.06, cx + hw * 0.42, topY + h * 0.18 - wob);
+  ctx.moveTo(cx - rw * 1.08, topY + h * 0.08 + wob);
+  ctx.quadraticCurveTo(cx, topY - h * 0.02, cx + rw * 1.08, topY + h * 0.08 - wob);
   ctx.stroke();
 }
 
@@ -362,26 +389,36 @@ function _wvYurtDome(ctx, cx, cy, r, pal, lw, lwFine, seed) {
   }
 }
 
-// Delicate sumi-e bonsai pine / mijeomjun tree tuft (미점준 소나무)
+// Delicate asymmetric sumi-e shan-shui pine (미점준 굽은 소나무 — organic multi-dab canopy!)
 function _wvMiniPine(ctx, cx, cy, s, pal, lwFine, seed) {
-  const lean = (hash2(seed, 11, 1) - 0.5) * s * 0.55;
+  const lean = (hash2(seed, 11, 1) - 0.5) * s * 0.68;
   ctx.strokeStyle = pal.inkMid;
-  ctx.lineWidth = Math.max(0.55, lwFine * 0.95);
+  ctx.lineWidth = Math.max(0.55, lwFine * 0.92);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx, cy + s * 0.45);
-  ctx.quadraticCurveTo(cx + lean * 0.5, cy, cx + lean, cy - s * 0.65);
+  ctx.moveTo(cx, cy + s * 0.48);
+  ctx.quadraticCurveTo(cx + lean * 0.35, cy + s * 0.05, cx + lean, cy - s * 0.58);
+  // Small side bough twig
+  ctx.moveTo(cx + lean * 0.55, cy - s * 0.18);
+  ctx.lineTo(cx + lean * 0.55 - (lean >= 0 ? s * 0.34 : -s * 0.34), cy - s * 0.36);
   ctx.stroke();
 
-  // 3 horizontal ink-dab foliage tiers (미점준)
+  // Organic clustered pine needle ink-dabs (미점준 — asymmetrical horizontal brush puffs)
   ctx.fillStyle = pal.foliage;
-  for (let i = 0; i < 3; i++) {
-    const fy = cy - s * (0.28 + i * 0.28);
-    const fx = cx + lean * (0.45 + i * 0.28);
-    const rx = s * (0.64 - i * 0.14);
-    const ry = s * 0.20;
+  const tiers = [
+    { ox: -0.22, oy: -0.34, rx: 0.48, ry: 0.17 },
+    { ox: 0.26, oy: -0.44, rx: 0.44, ry: 0.16 },
+    { ox: 0.02, oy: -0.68, rx: 0.54, ry: 0.18 },
+    { ox: -0.14, oy: -0.84, rx: 0.34, ry: 0.14 },
+  ];
+  for (let i = 0; i < tiers.length; i++) {
+    const t = tiers[i];
+    const jx = (hash2(seed, i, 4) - 0.5) * s * 0.18;
+    const jy = (hash2(seed, i, 7) - 0.5) * s * 0.10;
+    const fx = cx + lean * (0.55 + i * 0.16) + t.ox * s + jx;
+    const fy = cy + t.oy * s + jy;
     ctx.beginPath();
-    ctx.ellipse(fx, fy, Math.max(0.8, rx), Math.max(0.5, ry), (hash2(seed, i, 4) - 0.5) * 0.2, 0, Math.PI * 2);
+    ctx.ellipse(fx, fy, Math.max(0.75, t.rx * s), Math.max(0.42, t.ry * s), (hash2(seed, i, 9) - 0.5) * 0.28, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -922,6 +959,53 @@ function _wvDrawTown(ctx, u, pal, lw, lwFine, seed) {
   _wvMiniPine(ctx, 8.0 * u, -1.6 * u, 2.0 * u, pal, lwFine, seed + 16);
 }
 
+// Traditional Imperial Relay Station (역참 — post road, stone compound wall, tiled 역관, stable & pennant)
+function _wvDrawRelay(ctx, u, pal, lw, lwFine, seed) {
+  // Sweeping imperial post-road brushstroke along front (관도)
+  strokeBrushLine(ctx, [
+    [-10.2 * u, 3.6 * u],
+    [-3.2 * u, 3.1 * u],
+    [3.8 * u, 3.5 * u],
+    [10.2 * u, 3.0 * u],
+  ], {
+    width: lwFine * 1.15,
+    color: pal.inkSoft,
+    wobble: Math.min(0.6, u * 0.2),
+    taper: true,
+    seed: seed + 1,
+    multiply: !pal.night,
+    night: pal.night,
+  });
+
+  // Low stone relay station wall & wooden corral rail (석담 + 마구간 목책)
+  strokeBrushLine(ctx, [
+    [-8.2 * u, 1.8 * u],
+    [-7.8 * u, -3.6 * u],
+    [-0.4 * u, -4.6 * u],
+    [7.4 * u, -3.2 * u],
+    [8.0 * u, 1.6 * u],
+  ], {
+    width: lwFine * 1.1,
+    color: pal.inkMid,
+    wobble: Math.min(0.7, u * 0.24),
+    taper: false,
+    seed: seed + 2,
+    multiply: !pal.night,
+    night: pal.night,
+  });
+
+  // Central tiled Official Relay Hall (역관·객사)
+  _wvCurvedTileRoof(ctx, -2.0 * u, -1.6 * u, 7.2 * u, 4.4 * u, pal, lw * 0.96, lwFine, seed + 5, { pillars: true });
+  // Long low thatched horse stable / inn roof beside it (마구간·주막)
+  _wvThatchedCottage(ctx, 4.8 * u, -0.4 * u, 5.4 * u, 3.1 * u, pal, lw * 0.85, lwFine, seed + 6);
+  // Relay gatehouse arch astride post road
+  _wvCurvedTileRoof(ctx, -6.2 * u, 1.8 * u, 4.6 * u, 2.8 * u, pal, lw * 0.82, lwFine, seed + 7, { pillars: true });
+
+  // Relay dispatch banner & guardian pine
+  _wvPennant(ctx, -2.0 * u, -3.8 * u, 3.6 * u, pal, lwFine);
+  _wvMiniPine(ctx, 8.2 * u, 1.6 * u, 2.2 * u, pal, lwFine, seed + 14);
+}
+
 function _wvDrawPort(ctx, u, pal, lw, lwFine, seed) {
   // Shoreline ink curve
   strokeBrushLine(ctx, [
@@ -961,16 +1045,38 @@ function _wvDrawPort(ctx, u, pal, lw, lwFine, seed) {
 }
 
 function _wvDrawVillage(ctx, u, pal, lw, lwFine, seed) {
-  // 2–3 delicate miniature thatched cottages (초가집)
-  _wvThatchedCottage(ctx, -3.4 * u, -1.4 * u, 5.6 * u, 3.6 * u, pal, lw * 0.9, lwFine, seed + 3);
-  _wvThatchedCottage(ctx, 3.2 * u, -0.6 * u, 5.2 * u, 3.4 * u, pal, lw * 0.86, lwFine, seed + 4);
-  if (hash2(seed, 9, 1) > 0.32) {
-    _wvThatchedCottage(ctx, 0.0, 2.2 * u, 4.6 * u, 3.0 * u, pal, lw * 0.80, lwFine, seed + 5);
-  }
+  // Subtle low broken stone-and-earth courtyard wall arc & winding country footpath
+  strokeBrushLine(ctx, [
+    [-7.0 * u, 2.2 * u],
+    [-4.8 * u, -3.4 * u],
+    [1.4 * u, -4.0 * u],
+    [6.6 * u, -2.0 * u],
+  ], {
+    width: lwFine * 0.95,
+    color: pal.inkSoft,
+    wobble: Math.min(0.65, u * 0.22),
+    taper: true,
+    seed: seed + 1,
+    multiply: !pal.night,
+    night: pal.night,
+  });
 
-  // Tiny village trees
-  _wvMiniPine(ctx, -6.8 * u, 1.4 * u, 2.2 * u, pal, lwFine, seed + 12);
-  _wvMiniPine(ctx, 6.6 * u, -1.8 * u, 2.0 * u, pal, lwFine, seed + 13);
+  // 3 staggered Korean thatched cottages + subtle small annex
+  _wvThatchedCottage(ctx, -3.2 * u, -1.6 * u, 5.6 * u, 3.5 * u, pal, lw * 0.90, lwFine, seed + 3);
+  _wvThatchedCottage(ctx, 3.0 * u, -0.8 * u, 5.0 * u, 3.2 * u, pal, lw * 0.85, lwFine, seed + 4);
+  _wvThatchedCottage(ctx, -0.2 * u, 2.1 * u, 4.6 * u, 2.9 * u, pal, lw * 0.82, lwFine, seed + 5);
+
+  // Delicate curved country lane below cottages
+  ctx.strokeStyle = pal.inkSoft;
+  ctx.lineWidth = lwFine * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(-7.2 * u, 4.0 * u);
+  ctx.quadraticCurveTo(0, 3.2 * u, 7.4 * u, 4.1 * u);
+  ctx.stroke();
+
+  // Asymmetric guardian village pines
+  _wvMiniPine(ctx, -6.8 * u, 1.4 * u, 2.3 * u, pal, lwFine, seed + 12);
+  _wvMiniPine(ctx, 6.8 * u, -1.2 * u, 2.1 * u, pal, lwFine, seed + 13);
 }
 
 function _wvDrawDunjeon(ctx, u, pal, lw, lwFine, seed) {
@@ -1343,7 +1449,7 @@ export function getPlaceHitRadiusPx(place, pxPerKm, isTouch = false) {
   let rKm = 9.0;
   if (type === 'capital') rKm = 15.5;
   else if (type === 'garrison' || type === 'mountain' || type === 'gate' || type === 'confluence' || type === 'market') rKm = 12.5;
-  else if (type === 'citadel' || type === 'town' || type === 'port' || type === 'mine' || type === 'nomad' || type === 'bridge_stone' || type === 'bridge_wood' || type === 'pass') rKm = 10.5;
+  else if (type === 'citadel' || type === 'town' || type === 'relay' || type === 'port' || type === 'mine' || type === 'nomad' || type === 'bridge_stone' || type === 'bridge_wood' || type === 'pass') rKm = 10.5;
   else if (place?.tier === 1) rKm = 12.5;
   else if (place?.tier === 2) rKm = 10.5;
   else rKm = 8.5;
@@ -1407,6 +1513,9 @@ export function drawPlaceVignette(ctx, place, sx, sy, pxPerKm, {
       break;
     case 'town':
       _wvDrawTown(ctx, u, pal, lw, lwFine, seed);
+      break;
+    case 'relay':
+      _wvDrawRelay(ctx, u, pal, lw, lwFine, seed);
       break;
     case 'port':
       _wvDrawPort(ctx, u, pal, lw, lwFine, seed);
