@@ -12,6 +12,7 @@ import {
   getEffectiveDistricts,
   getZoomCtaLabel,
   getPlanTitleSuffix,
+  getIdealPlanZoom,
 } from '../render/CityInkPlan.js';
 
 function esc(str) {
@@ -429,7 +430,7 @@ export class FloatingUI {
       `).join('');
       const planSuffix = getPlanTitleSuffix(place);
       const zoomCta = getZoomCtaLabel(place);
-      const targetInteriorZoom = place.tier === 1 ? 22 : 18;
+      const targetInteriorZoom = getIdealPlanZoom(place, state.viewW, state.viewH);
 
       const localFacs = Array.isArray(place.localFactions) ? place.localFactions : [];
       const findOwnerFactionId = (lfName) => {
@@ -581,7 +582,7 @@ export class FloatingUI {
         <span>${esc(worldData.meta.title || '변경 교차로 여지도')}</span>
       </h3>
       <p style="margin:8px 0 12px;color:var(--ink-muted);">
-        지도 위의 도시·요새·마을·다리를 클릭하면 상세 정보와 내부 구역이 열립니다. 마우스 휠로 <strong>1× 대륙 전도에서 45× 도성 내부</strong>까지 끊김 없이 확대해 보세요.
+        지도 위의 도시·요새·마을·다리를 클릭하면 상세 정보와 내부 구역이 열립니다. 마우스 휠로 <strong>1× 대륙 전도에서 64× 도성 내부 고견 화폭</strong>까지 끊김 없이 확대해 보세요.
       </p>
       <div class="dossier-cat" style="font-weight:700;">핵심 거점 바로가기</div>
       <div class="link-chips" style="margin-bottom:14px;">${quickHtml}</div>

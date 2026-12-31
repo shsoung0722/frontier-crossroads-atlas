@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f3ebda" />
+  <meta name="theme-color" content="#c5b28c" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="변경 여지도" />
-  <title>변경 교차로 여지도 — 화선지·수묵 풀스크린 아틀라스</title>
+  <title>변경 교차로 여지도 — 고견 수묵담채 풀스크린 아틀라스</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <!-- Unified Viewport Shell (rotates 90deg cleanly as one screen when Force-Landscape is toggled!) -->
@@ -93,13 +93,13 @@
       </div>
       <div id="scale-track" class="scale-bar-track"><span></span><span></span></div>
       <div id="hud-telemetry">E 1,100 · N 700 km · 해발 410 m</div>
-      <div id="scale-city-note">도성·마을 내부 평면도 투영 (6×~45×)</div>
+      <div id="scale-city-note">조합 Y 고견 수묵 도성·마을 화폭 (6×~64×)</div>
     </aside>
 
     <!-- Minimalist Bottom-Center Floating Control Pill -->
     <nav id="bottom-dock" class="hanji-pill" aria-label="화풍, 계절 및 시점 제어">
-      <button id="style-damchae" type="button" class="ink-btn is-active" title="화선지 + 먹 + 절제 담채">수묵담채</button>
-      <button id="style-pure" type="button" class="ink-btn" title="화선지 + 먹 + 주사 낙관">순수수묵</button>
+      <button id="style-damchae" type="button" class="ink-btn is-active" title="고견 비단 + 먹 + 절제 담채">수묵담채</button>
+      <button id="style-pure" type="button" class="ink-btn" title="고견 비단 + 먹 + 주사 낙관">순수수묵</button>
       <button id="style-night" type="button" class="ink-btn hide-xs" title="야경 먹지 모드">야경</button>
       <span class="divider" aria-hidden="true"></span>
       <button id="season-thaw" type="button" class="ink-btn is-active">해빙</button>
@@ -133,6 +133,6 @@
     <div id="toast" class="hanji-pill" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./src/main.js?v=6"></script>
+  <script type="module" src="./src/main.js?v=9"></script>
 </body>
 </html>

@@ -144,12 +144,16 @@ export class OverlayRenderer {
       cy + (sy - viewH * 0.5) / pxPerKm,
     ];
 
-    const ink = night ? 'rgba(224, 234, 231, 0.92)' : 'rgba(24, 20, 15, 0.92)';
-    const inkSoft = night ? 'rgba(182, 200, 198, 0.78)' : 'rgba(48, 41, 33, 0.84)';
-    const inkMinor = night ? 'rgba(196, 212, 210, 0.84)' : 'rgba(38, 32, 25, 0.86)';
-    const paperTone = night ? 'rgba(15, 22, 25, 0.58)' : 'rgba(243, 236, 220, 0.58)';
-    const halo = night ? 'rgba(15, 22, 25, 0.88)' : 'rgba(242, 233, 214, 0.86)';
-    const cinnabar = night ? 'rgba(220, 94, 76, 0.92)' : 'rgba(166, 42, 32, 0.90)';
+    const ink = night ? 'rgba(224, 234, 231, 0.92)' : 'rgba(24, 19, 14, 0.93)';
+    const inkSoft = night ? 'rgba(182, 200, 198, 0.78)' : 'rgba(46, 38, 29, 0.85)';
+    const inkMinor = night ? 'rgba(196, 212, 210, 0.84)' : 'rgba(36, 29, 22, 0.87)';
+    const paperTone = night
+      ? 'rgba(15, 22, 25, 0.58)'
+      : (freeze ? 'rgba(182, 189, 199, 0.52)' : (pureInk ? 'rgba(189, 177, 149, 0.52)' : 'rgba(192, 173, 136, 0.52)'));
+    const halo = night
+      ? 'rgba(15, 22, 25, 0.88)'
+      : (freeze ? 'rgba(182, 189, 199, 0.82)' : (pureInk ? 'rgba(189, 177, 149, 0.82)' : 'rgba(192, 173, 136, 0.82)'));
+    const cinnabar = night ? 'rgba(220, 94, 76, 0.92)' : 'rgba(166, 42, 32, 0.92)';
 
     // Clip gracefully to the 2200x1400 map scroll bounds
     const [mx0, my0] = w2s(0, 0);
@@ -469,14 +473,14 @@ export class OverlayRenderer {
       });
     }
 
-    // --- LAYER 9: CONTINUOUS SEMANTIC-ZOOM SETTLEMENT & CITY INK PLANS (all 82 places, crossfades IN 6.0x -> 9.0x) ---
+    // --- LAYER 9: CONTINUOUS SEMANTIC-ZOOM SETTLEMENT & CITY INK PLANS (all 82 Combination Y plates, crossfades IN 6.0x -> 9.0x) ---
     if (zoom >= 6.0) {
       const bpAlpha = ovSmoothstep(6.0, 9.0, zoom);
       if (bpAlpha > 0.005) {
         for (const p of (worldData.places || [])) {
           if (!hasDetailedPlan(p)) continue;
           const [sx, sy] = w2s(p.x, p.y);
-          const cullR = Math.max(460, 48 * pxPerKm);
+          const cullR = Math.max(680, 64 * pxPerKm);
           if (sx < -cullR || sx > viewW + cullR || sy < -cullR || sy > viewH + cullR) continue;
           drawCityInkPlan(ctx, p, w2s, pxPerKm, {
             alpha: bpAlpha,
@@ -485,6 +489,7 @@ export class OverlayRenderer {
             freeze,
             selectedDistrictId: p.id === selectedPlaceId ? selectedDistrictId : null,
             hoveredDistrictId: p.id === hoveredPlaceId ? hoveredDistrictId : null,
+            worldData,
           });
         }
       }

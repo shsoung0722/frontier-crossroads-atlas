@@ -100,14 +100,14 @@ void main() {
   vec3 pNrm1 = texture(uPaperNormal, pUv1).rgb * 2.0 - 1.0;
   vec3 pNrm = normalize(mix(pNrm0, pNrm1, octFrac));
 
-  // Outside the 2200x1400 map sheet: antique mounting silk / dark desk margin (표구 비단 여백)
+  // Outside the 2200x1400 map sheet: antique silk brocade mounting margin (고견 표구 여백)
   if (mapUv.x < 0.0 || mapUv.x > 1.0 || mapUv.y < 0.0 || mapUv.y > 1.0) {
     float borderDist = max(max(-mapUv.x, mapUv.x - 1.0), max(-mapUv.y, mapUv.y - 1.0));
     vec3 mountCol = (uStyleMode > 1.5)
       ? vec3(0.06, 0.08, 0.09)
-      : vec3(0.84, 0.80, 0.72) * (0.94 + 0.12 * pAlb.r);
+      : vec3(0.655, 0.578, 0.448) * (0.92 + 0.14 * pAlb.r);
     float shadow = smoothstep(0.0, 0.025, borderDist);
-    mountCol *= mix(0.82, 1.0, shadow);
+    mountCol *= mix(0.80, 1.0, shadow);
     fragColor = vec4(mountCol, 1.0);
     return;
   }
@@ -121,36 +121,36 @@ void main() {
   // Blend style (Damchae vs Pure Sumi-e) & season (Thaw <-> Freeze)
   vec3 damCol = mix(colThaw, colFreeze, uSeasonMix);
   float lumaF = dot(colFreeze, vec3(0.299, 0.587, 0.114));
-  vec3 pureFreeze = mix(vec3(lumaF) * vec3(1.02, 0.99, 0.93), colPure, 0.25);
+  vec3 pureFreeze = mix(vec3(lumaF) * vec3(1.01, 0.99, 0.95), colPure, 0.28);
   vec3 pureCol = mix(colPure, pureFreeze, uSeasonMix);
 
   float pureWeight = clamp(1.0 - abs(uStyleMode - 1.0), 0.0, 1.0);
   vec3 col = mix(damCol, pureCol, pureWeight);
 
-  // Seamless high-zoom Xuan-paper ground transition (6x -> 15x):
-  // Dissolves magnified 4K macro brush smudges into crisp live multi-octave Hanji fibers
-  // while keeping real river corridors (dem.b) and soft terrain warmth intact for oblique city art!
+  // Seamless high-zoom antique silk (고견) ground transition (5.5x -> 14.5x):
+  // Dissolves magnified 4K macro brush smudges into crisp live multi-octave silk fibers
+  // calibrated to Combination Y plate borders so feathered settlement scrolls melt seamlessly!
   float closeMix = smoothstep(5.5, 14.5, uZoom);
   if (closeMix > 0.001 && uStyleMode < 1.5) {
-    vec3 warmPaper = mix(vec3(0.942, 0.912, 0.850), vec3(0.928, 0.922, 0.896), uSeasonMix);
-    vec3 purePaper = vec3(0.938, 0.918, 0.874);
+    vec3 warmPaper = mix(vec3(0.718, 0.636, 0.486), vec3(0.706, 0.728, 0.764), uSeasonMix);
+    vec3 purePaper = mix(vec3(0.718, 0.670, 0.558), vec3(0.714, 0.712, 0.692), uSeasonMix);
     vec3 paperSheet = mix(warmPaper, purePaper, pureWeight);
-    // Subtle organic fiber tone from multi-octave paper albedo (never flat!)
-    paperSheet *= mix(vec3(0.962, 0.956, 0.945), vec3(1.028, 1.024, 1.015), pAlb);
-    // Gentle elevation warmth (hills slightly warmer ochre, lowlands crisp rice-paper)
+    // Subtle organic plain-weave silk modulation from multi-octave paper albedo
+    paperSheet *= mix(vec3(0.955, 0.948, 0.935), vec3(1.036, 1.030, 1.018), pAlb);
+    // Gentle elevation warmth (hills slightly deeper aged ochre, lowlands warm antique silk)
     float hillTint = smoothstep(0.24, 0.72, dem.r);
-    paperSheet = mix(paperSheet, paperSheet * vec3(0.962, 0.948, 0.916), hillTint * (1.0 - pureWeight * 0.55) * 0.65);
-    // Preserve continuous Hwacheong river water wash underneath bridges, ports & riverforts
+    paperSheet = mix(paperSheet, paperSheet * vec3(0.948, 0.932, 0.896), hillTint * (1.0 - pureWeight * 0.55) * 0.65);
+    // Preserve continuous mineral stone-blue (화청·석청) river wash underneath bridges & ports
     float riverMask = smoothstep(0.20, 0.62, dem.b);
-    vec3 riverWashThaw = mix(vec3(0.755, 0.832, 0.838), vec3(0.810, 0.812, 0.792), pureWeight);
-    vec3 riverWashFreeze = mix(vec3(0.865, 0.895, 0.908), vec3(0.880, 0.882, 0.872), pureWeight);
+    vec3 riverWashThaw = mix(vec3(0.558, 0.632, 0.618), vec3(0.628, 0.614, 0.562), pureWeight);
+    vec3 riverWashFreeze = mix(vec3(0.695, 0.742, 0.778), vec3(0.705, 0.705, 0.695), pureWeight);
     vec3 riverWash = mix(riverWashThaw, riverWashFreeze, uSeasonMix);
     paperSheet = mix(paperSheet, riverWash * mix(0.96, 1.03, pAlb.g), riverMask * 0.78);
     // Dissolve blurry 4K strokes while letting soft regional color memory breathe through
     col = mix(col, paperSheet, closeMix * 0.88);
   }
 
-  // Subtle multi-scale paper-tooth embossing & raking oblique paper light (315 deg)
+  // Subtle multi-scale silk-weave embossing & raking oblique light (315 deg)
   vec3 lightDir = normalize(vec3(-0.48, -0.42, 0.77));
   float ndl = dot(pNrm, lightDir);
   float toothDetail = mix(0.976, 1.024, pAlb.g);
@@ -160,15 +160,15 @@ void main() {
   // Gentle water surface shimmer in thaw mode (using dem.b water mask!)
   if (dem.b > 0.35 && uSeasonMix < 0.85) {
     float ripple = sin(worldKm.x * 0.45 + worldKm.y * 0.25 + uTime * 0.9) * 0.5 + 0.5;
-    col += vec3(0.012, 0.018, 0.018) * ripple * dem.b * (1.0 - uSeasonMix) * (1.0 - pureWeight * 0.6);
+    col += vec3(0.010, 0.015, 0.014) * ripple * dem.b * (1.0 - uSeasonMix) * (1.0 - pureWeight * 0.6);
   }
 
-  // Optional drifting mountain valley mist (운무)
+  // Optional drifting mountain valley mist (운무 — calibrated to antique silk luminance)
   if (uMistAmt > 0.01) {
     float valleyMask = smoothstep(0.24, 0.38, dem.r) * smoothstep(0.68, 0.42, dem.r) * smoothstep(0.88, 0.45, dem.a);
     float drift = fbmMist(worldKm * 0.011 + vec2(uTime * 0.016, -uTime * 0.007));
-    float mist = valleyMask * smoothstep(0.36, 0.78, drift) * uMistAmt * 0.34 * smoothstep(10.0, 2.0, uZoom);
-    vec3 mistCol = vec3(0.96, 0.93, 0.87);
+    float mist = valleyMask * smoothstep(0.36, 0.78, drift) * uMistAmt * 0.30 * smoothstep(10.0, 2.0, uZoom);
+    vec3 mistCol = mix(vec3(0.835, 0.775, 0.648), vec3(0.815, 0.842, 0.872), uSeasonMix);
     col = mix(col, mistCol, mist);
   }
 
@@ -426,7 +426,7 @@ export class PaperInkRenderer {
       const ctx = this.fallback2d;
       ctx.save();
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = cam.styleMode === 2 ? '#141c1f' : '#d8cfbe';
+      ctx.fillStyle = cam.styleMode === 2 ? '#141c1f' : '#b8a37e';
       ctx.fillRect(0, 0, viewW, viewH);
       const img = cam.seasonMix > 0.5 ? this.images.freeze : (cam.styleMode === 1 ? this.images.pure : this.images.thaw);
       const x0 = viewW / 2 - cam.cx * cam.pxPerKm;

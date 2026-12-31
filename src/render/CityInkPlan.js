@@ -22,10 +22,18 @@
 //   - Traditional shan-shui cloud mist bands (운무) & distant pine ink framing
 // ============================================================================
 
-import { makeRng, hash2, strokeHandInked, strokeBrushLine, drawPaperInkText } from './InkBrush.js';
+import { makeRng, hash2, strokeHandInked, strokeBrushLine, drawPaperInkText, drawCinnabarSeal } from './InkBrush.js';
 
 const _CP_LAYOUT_CACHE = new Map();
 const _CP_DISTRICT_CACHE = new Map();
+
+// --- Combination Y (v9) High-Res Antique-Silk 무자본 Plate Cache ---
+let _CP_PLACES_MANIFEST = null;
+let _CP_ON_PLATE_READY = null;
+const _CP_RAW_PLATES = new Map();          // placeId -> { status, img, entry, promise }
+const _CP_MODE_CANVAS_CACHE = new Map();   // `${placeId}|${modeKey}` -> offscreen feathered Canvas (LRU max 16)
+const _CP_FEATHER_MASKS = new Map();       // `${w}x${h}` -> Uint8Array(w * h) organic silk-cloud alpha mask
+const _CP_MODE_CACHE_MAX = 16;
 
 function _cpSmoothstep(edge0, edge1, x) {
   if (edge0 === edge1) return x < edge0 ? 0 : 1;
@@ -183,19 +191,19 @@ export function getPlanTitle(place) {
 export function getZoomCtaLabel(place) {
   const arch = resolveSettlementArchetype(place);
   if (arch === 'capital' || arch === 'garrison' || arch === 'citadel' || arch === 'riverfort' || arch === 'mountain') {
-    return '도성 내부 확대 (22×)';
+    return '도성 내부 화폭 펼치기';
   }
-  if (arch === 'relay') return '역참 내부 확대 (18×)';
-  if (arch === 'port' || arch === 'confluence') return '포구 내부 확대 (18×)';
-  if (arch === 'nomad') return '영지 내부 확대 (18×)';
-  if (arch === 'bridge_stone' || arch === 'bridge_wood') return '교량 상세 확대 (18×)';
-  if (arch === 'pass') return '협로 지형 확대 (18×)';
-  if (arch === 'dunjeon') return '둔전 내부 확대 (18×)';
-  if (arch === 'town') return '읍성 내부 확대 (20×)';
-  if (arch === 'market') return '장시 내부 확대 (18×)';
-  if (arch === 'mine') return '광산 내부 확대 (18×)';
-  if (arch === 'fort_post' || arch === 'gate') return '관방 내부 확대 (18×)';
-  return '마을 내부 확대 (18×)';
+  if (arch === 'relay') return '역참 내부 화폭 펼치기';
+  if (arch === 'port' || arch === 'confluence') return '포구 내부 화폭 펼치기';
+  if (arch === 'nomad') return '영지 내부 화폭 펼치기';
+  if (arch === 'bridge_stone' || arch === 'bridge_wood') return '교량 상세 화폭 펼치기';
+  if (arch === 'pass') return '협로 지형 화폭 펼치기';
+  if (arch === 'dunjeon') return '둔전 내부 화폭 펼치기';
+  if (arch === 'town') return '읍성 내부 화폭 펼치기';
+  if (arch === 'market') return '장시 내부 화폭 펼치기';
+  if (arch === 'mine') return '광산 내부 화폭 펼치기';
+  if (arch === 'fort_post' || arch === 'gate') return '관방 내부 화폭 펼치기';
+  return '마을 내부 화폭 펼치기';
 }
 
 export function getEffectiveDistricts(place) {
@@ -2301,7 +2309,481 @@ function _cpDrawDistrictSelectionBrackets(ctx, dx, dy, dw, dh, P, isSel) {
 }
 
 // ============================================================================
-// Main Universal Oblique Ink-Scroll Settlement Renderer (6x..45x)
+// Combination Y (v9) High-Res Antique-Silk 무자본 Plate + Real-Time A2 Overlay
+// ----------------------------------------------------------------------------
+// - Lazy-loads per-place Combination Y WebP plate from ./baked/places/<file>
+// - Applies organic cloud-mist perimeter feathering so edges melt invisibly
+//   into the calibrated A4 WebGL2 antique-silk canvas (zero rectangular seam!)
+// - Applies 0ms cached mode transforms (thaw / freeze / pure / pure_freeze /
+//   night) matching Stage 1 optical matrices while keeping cinnabar seals vivid
+// - Draws live ChosunGs calligraphy colophon, carved cinnabar seals, clickable
+//   황지 제첨 district slips, and oblique 4-corner cinnabar brackets (⌈ ⌉ ⌋ ⌊)
+//   directly from live worldData (0ms LiveEditor sync!)
+// ============================================================================
+
+export function setPlacesManifest(manifest, onPlateReady = null) {
+  _CP_PLACES_MANIFEST = manifest || null;
+  _CP_ON_PLATE_READY = typeof onPlateReady === 'function' ? onPlateReady : null;
+  _CP_MODE_CANVAS_CACHE.clear();
+}
+
+export function getComboYPlateBoundsKm(place) {
+  const unitKm = getCityUnitKm(place);
+  const halfW = 11.2 * unitKm;
+  const halfH = 7.0 * unitKm;
+  return {
+    x0: place.x - halfW,
+    y0: place.y - halfH,
+    w: halfW * 2,
+    h: halfH * 2,
+    halfW,
+    halfH,
+  };
+}
+
+export function getIdealPlanZoom(place, viewW = 1440, viewH = 900) {
+  if (!place) return 28;
+  const { w, h } = getComboYPlateBoundsKm(place);
+  const basePpk = Math.max(viewW / 2200, viewH / 1400);
+  if (basePpk <= 1e-6) return 28;
+  const isPortrait = viewH > viewW;
+  const targetPpk = isPortrait
+    ? Math.min((viewW * 1.04) / w, (viewH * 0.56) / h)
+    : Math.min((viewW * 0.86) / w, (viewH * 0.84) / h);
+  return Math.max(isPortrait ? 12.0 : 18, Math.min(44, targetPpk / basePpk));
+}
+
+function _cpGetManifestEntry(place) {
+  if (!place || !_CP_PLACES_MANIFEST || !_CP_PLACES_MANIFEST.places) return null;
+  return _CP_PLACES_MANIFEST.places[place.id] || null;
+}
+
+function _cpRequestPlate(placeId, entry) {
+  const existing = _CP_RAW_PLATES.get(placeId);
+  if (existing) return existing;
+  if (typeof Image === 'undefined') return null;
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.decoding = 'async';
+
+  let resolveWait = null;
+  const promise = new Promise((res) => { resolveWait = res; });
+  const rec = { status: 'loading', img, entry, promise };
+  _CP_RAW_PLATES.set(placeId, rec);
+
+  img.onload = () => {
+    rec.status = 'ready';
+    if (resolveWait) resolveWait(true);
+    if (_CP_ON_PLATE_READY) _CP_ON_PLATE_READY(placeId);
+  };
+  img.onerror = () => {
+    rec.status = 'error';
+    if (resolveWait) resolveWait(false);
+  };
+  img.src = `./baked/places/${entry.file}?v=9`;
+  return rec;
+}
+
+export function waitForPlacePlate(placeId) {
+  const entry = _CP_PLACES_MANIFEST?.places?.[placeId];
+  if (!entry) return Promise.resolve(false);
+  const rec = _cpRequestPlate(placeId, entry);
+  if (!rec) return Promise.resolve(false);
+  if (rec.status === 'ready') return Promise.resolve(true);
+  if (rec.status === 'error') return Promise.resolve(false);
+  return rec.promise;
+}
+
+function _cpGetFeatherMask(w, h) {
+  const key = `${w}x${h}`;
+  const cached = _CP_FEATHER_MASKS.get(key);
+  if (cached) return cached;
+
+  const mask = new Uint8Array(w * h);
+  const invW = 1 / Math.max(1, w - 1);
+  const invH = 1 / Math.max(1, h - 1);
+  const p = 4.4;
+  const invP = 1 / p;
+
+  for (let y = 0; y < h; y++) {
+    const v = y * invH;
+    const dy = Math.abs(v - 0.5) * 2.0;
+    const dyP = Math.pow(dy, p);
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const u = x * invW;
+      const dx = Math.abs(u - 0.5) * 2.0;
+      const d = Math.pow(Math.pow(dx, p) + dyP, invP);
+      if (d <= 0.72) {
+        mask[rowOff + x] = 255;
+      } else if (d >= 1.03) {
+        mask[rowOff + x] = 0;
+      } else {
+        const wob =
+          0.022 * Math.sin(u * 13.7 + v * 9.1) +
+          0.014 * Math.cos(u * 23.3 - v * 17.7) +
+          0.009 * Math.sin((u + v) * 31.0);
+        const a = 1.0 - _cpSmoothstep(0.76, 0.985, d + wob);
+        mask[rowOff + x] = Math.max(0, Math.min(255, Math.round(a * 255)));
+      }
+    }
+  }
+  _CP_FEATHER_MASKS.set(key, mask);
+  return mask;
+}
+
+function _cpGetFilteredPlateCanvas(placeId, img, modeKey) {
+  const cacheKey = `${placeId}|${modeKey}`;
+  const hit = _CP_MODE_CANVAS_CACHE.get(cacheKey);
+  if (hit) {
+    // Refresh LRU recency
+    _CP_MODE_CANVAS_CACHE.delete(cacheKey);
+    _CP_MODE_CANVAS_CACHE.set(cacheKey, hit);
+    return hit;
+  }
+
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+
+  const idata = g.getImageData(0, 0, w, h);
+  const d = idata.data;
+  const mask = _cpGetFeatherMask(w, h);
+  const n = w * h;
+
+  const clamp255 = (v) => (v <= 0 ? 0 : (v >= 1 ? 255 : Math.round(v * 255)));
+
+  if (modeKey === 'thaw') {
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      d[p + 3] = mask[i];
+    }
+  } else if (modeKey === 'freeze') {
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const m = mask[i];
+      d[p + 3] = m;
+      if (m === 0) continue;
+      const r = d[p] / 255, gr = d[p + 1] / 255, b = d[p + 2] / 255;
+      d[p]     = clamp255((0.74 * r + 0.14 * gr + 0.04 * b + 0.04) * 1.03 - 0.02);
+      d[p + 1] = clamp255((0.08 * r + 0.84 * gr + 0.10 * b + 0.05) * 1.04 - 0.01);
+      d[p + 2] = clamp255((0.04 * r + 0.18 * gr + 0.96 * b + 0.09) * 1.07 + 0.01);
+    }
+  } else if (modeKey === 'pure') {
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const m = mask[i];
+      d[p + 3] = m;
+      if (m === 0) continue;
+      const r = d[p] / 255, gr = d[p + 1] / 255, b = d[p + 2] / 255;
+      d[p]     = clamp255((0.34 * r + 0.54 * gr + 0.14 * b + 0.02) * 1.14 - 0.07);
+      d[p + 1] = clamp255((0.32 * r + 0.52 * gr + 0.13 * b + 0.01) * 1.14 - 0.07);
+      d[p + 2] = clamp255((0.27 * r + 0.45 * gr + 0.11 * b + 0.00) * 1.12 - 0.06);
+    }
+  } else if (modeKey === 'pure_freeze') {
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const m = mask[i];
+      d[p + 3] = m;
+      if (m === 0) continue;
+      const r = d[p] / 255, gr = d[p + 1] / 255, b = d[p + 2] / 255;
+      const pr = (0.34 * r + 0.54 * gr + 0.14 * b + 0.02) * 1.14 - 0.07;
+      const pg = (0.32 * r + 0.52 * gr + 0.13 * b + 0.01) * 1.14 - 0.07;
+      const pb = (0.27 * r + 0.45 * gr + 0.11 * b + 0.00) * 1.12 - 0.06;
+      const fr = (0.74 * r + 0.14 * gr + 0.04 * b + 0.04) * 1.03 - 0.02;
+      const fg = (0.08 * r + 0.84 * gr + 0.10 * b + 0.05) * 1.04 - 0.01;
+      const fb = (0.04 * r + 0.18 * gr + 0.96 * b + 0.09) * 1.07 + 0.01;
+      d[p]     = clamp255(pr * 0.62 + fr * 0.38);
+      d[p + 1] = clamp255(pg * 0.62 + fg * 0.38);
+      d[p + 2] = clamp255(pb * 0.62 + fb * 0.38);
+    }
+  } else if (modeKey === 'night') {
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const m = mask[i];
+      d[p + 3] = m;
+      if (m === 0) continue;
+      const r = d[p] / 255, gr = d[p + 1] / 255, b = d[p + 2] / 255;
+      const luma = 0.299 * r + 0.587 * gr + 0.114 * b;
+      const rawInk = Math.max(0, Math.min(1, (0.74 - luma) / 0.66));
+      const ink = Math.pow(rawInk, 0.84) * 0.86;
+      const waterHint = Math.max(0, Math.min(1, (b - r * 0.92) * 3.0)) * (1 - ink);
+      d[p]     = clamp255(0.085 * (1 - ink) + 0.70 * ink + 0.025 * waterHint);
+      d[p + 1] = clamp255(0.115 * (1 - ink) + 0.78 * ink + 0.095 * waterHint);
+      d[p + 2] = clamp255(0.130 * (1 - ink) + 0.75 * ink + 0.140 * waterHint);
+    }
+  }
+
+  g.putImageData(idata, 0, 0);
+
+  if (_CP_MODE_CANVAS_CACHE.size >= _CP_MODE_CACHE_MAX) {
+    const oldest = _CP_MODE_CANVAS_CACHE.keys().next().value;
+    if (oldest !== undefined) _CP_MODE_CANVAS_CACHE.delete(oldest);
+  }
+  _CP_MODE_CANVAS_CACHE.set(cacheKey, c);
+  return c;
+}
+
+function _cpComboPointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1];
+    const xj = poly[j][0], yj = poly[j][1];
+    const intersect = ((yi > py) !== (yj > py)) &&
+      (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function _cpResolveCustomDistrict(place, entry, dist) {
+  const map = entry?.customDistricts;
+  if (map && map[dist.id]) return map[dist.id];
+  // Graceful fallback for newly added custom districts in LiveEditor
+  const nx = Math.max(0.12, Math.min(0.88, 0.5 + (Number(dist.rx) || 0) / 22.4));
+  const ny = Math.max(0.16, Math.min(0.86, 0.5 + (Number(dist.ry) || 0) / 14.0));
+  const hw = Math.max(0.05, Math.min(0.14, ((Number(dist.rw) || 2.2) / 22.4) * 0.5));
+  const hh = Math.max(0.04, Math.min(0.12, ((Number(dist.rh) || 1.6) / 14.0) * 0.5));
+  return {
+    nx,
+    ny,
+    rect_norm: [nx - hw, ny - hh, nx + hw, ny + hh],
+    poly_norm: [[nx - hw, ny - hh], [nx + hw, ny - hh], [nx + hw, ny + hh], [nx - hw, ny + hh]],
+  };
+}
+
+function _cpDrawObliqueCinnabarBrackets(ctx, polyNorm, sx0, sy0, pw, ph, { isSel, night, alpha }) {
+  if (!Array.isArray(polyNorm) || polyNorm.length < 4) return;
+  const pts = polyNorm.map(([nx, ny]) => [sx0 + nx * pw, sy0 + ny * ph]);
+  const cinnabar = night ? 'rgba(222, 92, 74, 0.94)' : 'rgba(168, 46, 35, 0.92)';
+  const washFill = night
+    ? (isSel ? 'rgba(222, 92, 74, 0.14)' : 'rgba(222, 92, 74, 0.08)')
+    : (isSel ? 'rgba(168, 46, 35, 0.085)' : 'rgba(168, 46, 35, 0.045)');
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (!night) ctx.globalCompositeOperation = 'multiply';
+
+  // Soft oblique area highlight
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+  ctx.closePath();
+  ctx.fillStyle = washFill;
+  ctx.fill();
+  if (isSel) {
+    ctx.strokeStyle = night ? 'rgba(222, 92, 74, 0.42)' : 'rgba(168, 46, 35, 0.34)';
+    ctx.lineWidth = Math.max(0.9, pw * 0.0010);
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // 4 antique cinnabar corner brackets (⌈ ⌉ ⌋ ⌊) hugging the true oblique parallelogram edges!
+  ctx.strokeStyle = cinnabar;
+  ctx.lineWidth = Math.max(isSel ? 2.0 : 1.4, pw * (isSel ? 0.0022 : 0.0016));
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+  const frac = 0.22;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const prev = pts[(i + 3) % 4];
+    const curr = pts[i];
+    const next = pts[(i + 1) % 4];
+    ctx.moveTo(curr[0] + (prev[0] - curr[0]) * frac, curr[1] + (prev[1] - curr[1]) * frac);
+    ctx.lineTo(curr[0], curr[1]);
+    ctx.lineTo(curr[0] + (next[0] - curr[0]) * frac, curr[1] + (next[1] - curr[1]) * frac);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function _cpDrawDistrictCartoucheSlip(ctx, label, x, y, pw, { isSel, isHov, night, freeze, pureInk, alpha }) {
+  if (!label || alpha <= 0.01) return;
+  const fs = Math.max(9.0, Math.min(16.0, pw * 0.0108));
+  const padX = Math.max(6, fs * 0.58);
+  const padY = Math.max(3.5, fs * 0.34);
+
+  ctx.save();
+  ctx.font = `400 ${fs.toFixed(1)}px "ChosunGs", "Noto Serif KR", serif`;
+  const textW = ctx.measureText(label).width;
+  const boxW = textW + padX * 2;
+  const boxH = fs * 1.15 + padY * 2;
+  const bx = x - boxW * 0.5;
+  const by = y - boxH * 0.5;
+
+  const active = isSel || isHov;
+  ctx.globalAlpha = alpha;
+
+  if (!night) {
+    ctx.shadowColor = isSel ? 'rgba(28, 16, 10, 0.28)' : 'rgba(34, 24, 14, 0.14)';
+    ctx.shadowBlur = isSel ? 10 : 4;
+    ctx.shadowOffsetY = isSel ? 2 : 1;
+    const bgFill = isSel
+      ? 'rgba(241, 228, 196, 0.96)'
+      : (freeze
+        ? 'rgba(222, 230, 236, 0.88)'
+        : (pureInk ? 'rgba(230, 222, 204, 0.88)' : 'rgba(232, 218, 185, 0.88)'));
+    ctx.fillStyle = bgFill;
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.shadowColor = 'transparent';
+
+    // Outer antique border
+    ctx.strokeStyle = active ? '#A42E23' : 'rgba(86, 68, 48, 0.78)';
+    ctx.lineWidth = isSel ? 1.35 : 0.9;
+    ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+
+    // Classic double-ruled inner cartouche hairline
+    ctx.strokeStyle = active ? 'rgba(164, 46, 35, 0.48)' : 'rgba(116, 94, 70, 0.40)';
+    ctx.lineWidth = 0.6;
+    ctx.strokeRect(bx + 2.6, by + 2.6, boxW - 5.2, boxH - 5.2);
+
+    ctx.fillStyle = isSel ? '#6E1912' : '#241B13';
+  } else {
+    ctx.fillStyle = isSel ? 'rgba(32, 22, 20, 0.92)' : 'rgba(16, 25, 29, 0.84)';
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeStyle = active ? '#DC5E4C' : 'rgba(182, 200, 196, 0.45)';
+    ctx.lineWidth = isSel ? 1.35 : 0.85;
+    ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+    ctx.strokeStyle = active ? 'rgba(220, 94, 76, 0.42)' : 'rgba(182, 200, 196, 0.22)';
+    ctx.lineWidth = 0.55;
+    ctx.strokeRect(bx + 2.6, by + 2.6, boxW - 5.2, boxH - 5.2);
+    ctx.fillStyle = isSel ? '#FBECE2' : '#E2ECE9';
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + fs * 0.03);
+  ctx.restore();
+}
+
+function _cpDrawComboYPlateAndOverlay(ctx, place, entry, img, worldToScreen, {
+  alpha = 1.0,
+  night = false,
+  pureInk = false,
+  freeze = false,
+  selectedDistrictId = null,
+  hoveredDistrictId = null,
+  worldData = null,
+}) {
+  const bounds = getComboYPlateBoundsKm(place);
+  const [sx0, sy0] = worldToScreen(bounds.x0, bounds.y0);
+  const [sx1, sy1] = worldToScreen(bounds.x0 + bounds.w, bounds.y0 + bounds.h);
+  const pw = sx1 - sx0;
+  const ph = sy1 - sy0;
+  if (pw < 20 || ph < 12) return;
+
+  const modeKey = night
+    ? 'night'
+    : (pureInk ? (freeze ? 'pure_freeze' : 'pure') : (freeze ? 'freeze' : 'thaw'));
+
+  const plateCanvas = _cpGetFilteredPlateCanvas(place.id, img, modeKey);
+
+  // 1. Draw the feathered Combination Y silk plate (melts invisibly into WebGL2 antique silk!)
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(plateCanvas, sx0, sy0, pw, ph);
+  ctx.restore();
+
+  // 2. Interactive Oblique Cinnabar Brackets (drawn under 황지 제첨 slips)
+  const districts = getEffectiveDistricts(place);
+  const slipFade = _cpSmoothstep(230, 390, pw);
+  if (slipFade > 0.01) {
+    for (const d of districts) {
+      const isSel = d.id === selectedDistrictId;
+      const isHov = d.id === hoveredDistrictId;
+      if (!isSel && !isHov) continue;
+      const cd = _cpResolveCustomDistrict(place, entry, d);
+      _cpDrawObliqueCinnabarBrackets(ctx, cd.poly_norm, sx0, sy0, pw, ph, {
+        isSel,
+        night,
+        alpha: alpha * slipFade,
+      });
+    }
+
+    // 3. Real-Time Clickable 황지 제첨 District Slips (live from worldData!)
+    for (const d of districts) {
+      const cd = _cpResolveCustomDistrict(place, entry, d);
+      const lx = sx0 + cd.nx * pw;
+      const ly = sy0 + cd.ny * ph;
+      _cpDrawDistrictCartoucheSlip(ctx, d.name, lx, ly, pw, {
+        isSel: d.id === selectedDistrictId,
+        isHov: d.id === hoveredDistrictId,
+        night,
+        freeze,
+        pureInk,
+        alpha: alpha * slipFade,
+      });
+    }
+  }
+
+  // 4. Real-Time Top-Right Museum Colophon Title + Subtitle + Independent Carved Cinnabar Seal
+  const titleFs = Math.min(44, pw * 0.0255);
+  if (titleFs >= 8.5) {
+    const titleFade = alpha * _cpSmoothstep(8.5, 13.0, titleFs);
+    const titleText = getPlanTitle(place);
+    const subText = String(place.kindLabel || '').trim();
+    const tx = sx0 + pw * 0.888;
+    const ty = sy0 + ph * 0.064;
+
+    const inkCol = night ? 'rgba(228, 236, 232, 0.94)' : 'rgba(34, 25, 18, 0.92)';
+    const subCol = night ? 'rgba(182, 200, 196, 0.82)' : 'rgba(60, 47, 34, 0.86)';
+    const paperCol = night
+      ? 'rgba(16, 24, 28, 0.65)'
+      : (freeze ? 'rgba(182, 189, 199, 0.45)' : 'rgba(192, 173, 136, 0.45)');
+
+    ctx.save();
+    ctx.globalAlpha = 1;
+    drawPaperInkText(ctx, titleText, tx, ty, {
+      fontSize: titleFs,
+      fontWeight: '400',
+      fontRole: 'grand',
+      color: inkCol,
+      paperTone: paperCol,
+      alpha: titleFade,
+      night,
+      align: 'right',
+      baseline: 'top',
+      softClear: true,
+      letterSpacing: titleFs * 0.08,
+    });
+
+    const subFs = Math.min(16, pw * 0.0096);
+    if (subText && subFs >= 7.5) {
+      drawPaperInkText(ctx, subText, tx, ty + titleFs * 1.18, {
+        fontSize: subFs,
+        fontWeight: '400',
+        fontRole: 'brush',
+        color: subCol,
+        paperTone: paperCol,
+        alpha: titleFade * _cpSmoothstep(7.5, 10.5, subFs),
+        night,
+        align: 'right',
+        baseline: 'top',
+        softClear: true,
+        letterSpacing: subFs * 0.05,
+      });
+    }
+
+    // Carved Cinnabar Seal (낙관 — stays authentically vermilion across ALL 4 modes!)
+    const sealSize = Math.min(38, titleFs * 0.88);
+    if (sealSize >= 12) {
+      const fac = worldData?.factions?.find((f) => f.id === (place.zone || place.factionId));
+      const sealGlyph = (place.id === 'a_garrison')
+        ? '寧朔'
+        : (place.seal || fac?.seal || String(place.name || '').slice(0, 2));
+      const sealX = Math.min(sx1 - sealSize * 0.72, tx + sealSize * 0.78);
+      const sealY = ty + titleFs * 0.56;
+      ctx.globalAlpha = titleFade * 0.90;
+      drawCinnabarSeal(ctx, sealX, sealY, sealGlyph, sealSize, night, _cpSeed(place) + 7);
+    }
+    ctx.restore();
+  }
+}
+
+// ============================================================================
+// Main Universal Oblique Ink-Scroll Settlement Renderer (6x..64x)
 // ============================================================================
 
 export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, {
@@ -2311,8 +2793,27 @@ export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, {
   freeze = false,
   selectedDistrictId = null,
   hoveredDistrictId = null,
+  worldData = null,
 } = {}) {
   if (!hasDetailedPlan(place) || alpha <= 0.01) return;
+
+  // Combination Y (v9) Baked Antique-Silk Plate path (lazy-loaded on zoom >= 6x)
+  const manifestEntry = _cpGetManifestEntry(place);
+  if (manifestEntry) {
+    const rec = _cpRequestPlate(place.id, manifestEntry);
+    if (rec && rec.status === 'ready' && rec.img && rec.img.naturalWidth > 0) {
+      _cpDrawComboYPlateAndOverlay(ctx, place, manifestEntry, rec.img, worldToScreen, {
+        alpha,
+        night,
+        pureInk,
+        freeze,
+        selectedDistrictId,
+        hoveredDistrictId,
+        worldData,
+      });
+      return;
+    }
+  }
 
   const layout = _cpGetLayout(place);
   const unitKm = getCityUnitKm(place);
@@ -2861,12 +3362,74 @@ export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, {
   ctx.restore();
 }
 
-// Hit-test clickable interior landmarks for ALL 83 places
+// Returns world-km center of a settlement's district (uses Combination Y customDistricts when active)
+export function getDistrictWorldCenter(place, dist) {
+  if (!place || !dist) return [place?.x || 0, place?.y || 0];
+  const entry = _cpGetManifestEntry(place);
+  if (entry) {
+    const cd = _cpResolveCustomDistrict(place, entry, dist);
+    const bounds = getComboYPlateBoundsKm(place);
+    return [bounds.x0 + cd.nx * bounds.w, bounds.y0 + cd.ny * bounds.h];
+  }
+  const unitKm = getCityUnitKm(place);
+  let dx = (Number(dist.rx) || 0) * unitKm;
+  let dy = (Number(dist.ry) || 0) * unitKm;
+  const arch = resolveSettlementArchetype(place);
+  if ((arch === 'bridge_stone' || arch === 'bridge_wood') && Number.isFinite(place.angle)) {
+    let a = place.angle;
+    if (a > Math.PI * 0.5) a -= Math.PI;
+    if (a <= -Math.PI * 0.5) a += Math.PI;
+    const c = Math.cos(a), s = Math.sin(a);
+    return [place.x + dx * c - dy * s, place.y + dx * s + dy * c];
+  }
+  return [place.x + dx, place.y + dy];
+}
+
+// Hit-test clickable interior landmarks for ALL 82 detailed settlements
 export function hitTestCityDistrict(place, wx, wy) {
   if (!hasDetailedPlan(place)) return null;
   const districts = getEffectiveDistricts(place);
   if (!districts || !districts.length) return null;
 
+  // Combination Y oblique polygon & 황지 제첨 cartouche hit-testing
+  const entry = _cpGetManifestEntry(place);
+  if (entry) {
+    const bounds = getComboYPlateBoundsKm(place);
+    const u = (wx - bounds.x0) / bounds.w;
+    const v = (wy - bounds.y0) / bounds.h;
+    if (u < -0.04 || u > 1.04 || v < -0.04 || v > 1.04) return null;
+
+    // 1. Direct click on a 황지 제첨 slip takes top priority
+    let bestSlip = null;
+    let bestSlipDist = Infinity;
+    for (const d of districts) {
+      const cd = _cpResolveCustomDistrict(place, entry, d);
+      const du = Math.abs(u - cd.nx);
+      const dv = Math.abs(v - cd.ny);
+      if (du <= 0.056 && dv <= 0.028) {
+        const dist = du * du + dv * dv;
+        if (dist < bestSlipDist) {
+          bestSlipDist = dist;
+          bestSlip = d;
+        }
+      }
+    }
+    if (bestSlip) return bestSlip;
+
+    // 2. Oblique parallelogram polygon hit-test (poly_norm), then rect_norm fallback
+    for (const d of districts) {
+      const cd = _cpResolveCustomDistrict(place, entry, d);
+      if (Array.isArray(cd.poly_norm) && cd.poly_norm.length >= 3) {
+        if (_cpComboPointInPoly(u, v, cd.poly_norm)) return d;
+      } else if (Array.isArray(cd.rect_norm) && cd.rect_norm.length === 4) {
+        const [x0, y0, x1, y1] = cd.rect_norm;
+        if (u >= x0 && u <= x1 && v >= y0 && v <= y1) return d;
+      }
+    }
+    return null;
+  }
+
+  // Fallback for offline portable HTML without baked places manifest
   const unitKm = getCityUnitKm(place);
   const dx = (wx - place.x) / unitKm;
   const dy = (wy - place.y) / unitKm;

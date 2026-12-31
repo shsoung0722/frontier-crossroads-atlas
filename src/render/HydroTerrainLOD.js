@@ -161,12 +161,12 @@ export function drawHydrologyLOD(ctx, {
   const r0 = Math.max(0, Math.min(_HTL_ROWS - 1, Math.floor(minY / _HTL_CELL)));
   const r1 = Math.max(0, Math.min(_HTL_ROWS - 1, Math.floor(maxY / _HTL_CELL)));
 
-  // Active nearby settlement footprints at deep zoom (6x+) so village interior plans remain 100% clean!
-  const closeZoomFade = 1 - htlSmoothstep(9.5, 14.5, zoom);
+  // Smoothly fade vector Strahler tributaries out across 5.5x -> 9.2x as Combination Y silk plates unfold!
+  const closeZoomFade = 1 - htlSmoothstep(5.5, 9.2, zoom);
   if (closeZoomFade <= 0.01) return;
 
   const activePlaces = [];
-  if (zoom >= 5.8 && worldData?.places) {
+  if (zoom >= 5.2 && worldData?.places) {
     for (let pi = 0; pi < worldData.places.length; pi++) {
       const p = worldData.places[pi];
       if (!p || p.vignette === 'sacred') continue;
@@ -174,7 +174,7 @@ export function drawHydrologyLOD(ctx, {
       activePlaces.push(p);
     }
   }
-  const planYield = htlSmoothstep(5.8, 9.2, zoom);
+  const planYield = htlSmoothstep(5.2, 8.2, zoom);
 
   // Collect deduplicated visible reaches with precomputed widths & village-yield alphas
   const seen = new Set();
@@ -188,7 +188,7 @@ export function drawHydrologyLOD(ctx, {
         seen.add(s._id);
         const bb = s._bb;
         if (bb[2] < minX || bb[0] > maxX || bb[3] < minY || bb[1] > maxY) continue;
-        let oa = _htlOrderAlpha(s.o, zoom);
+        let oa = _htlOrderAlpha(s.o, zoom) * closeZoomFade;
         if (oa <= 0.015) continue;
 
         // Complete yield inside unfolded settlement blueprints (checks bounding box against place footprint!)
@@ -224,37 +224,35 @@ export function drawHydrologyLOD(ctx, {
   }
   if (visible.length === 0) return;
 
-  // Harmonized translucent Hwacheong (화청) watercolor palette matching the baked 4K rivers!
-  // Uses 2 GLOBAL passes (Pass 1: soft feathered ink edge wash; Pass 2: luminous pale water core)
-  // so junctions merge seamlessly with ZERO dark cap dots across confluences!
+  // Harmonized antique-silk mineral Hwacheong (화청·석청) palette matching A4 silk continent!
   const washCol = night
     ? (freeze ? 'rgba(136, 176, 192, 1)' : 'rgba(84, 142, 166, 1)')
     : (freeze
-      ? 'rgba(154, 182, 196, 1)'
-      : (pureInk ? 'rgba(84, 82, 78, 1)' : 'rgba(104, 144, 158, 1)'));
+      ? 'rgba(128, 156, 172, 1)'
+      : (pureInk ? 'rgba(78, 72, 62, 1)' : 'rgba(82, 112, 112, 1)'));
   const coreCol = night
     ? (freeze ? 'rgba(174, 210, 224, 1)' : 'rgba(116, 176, 198, 1)')
     : (freeze
-      ? 'rgba(218, 232, 238, 1)'
-      : (pureInk ? 'rgba(158, 156, 150, 1)' : 'rgba(164, 198, 206, 1)'));
+      ? 'rgba(184, 204, 216, 1)'
+      : (pureInk ? 'rgba(136, 128, 114, 1)' : 'rgba(126, 154, 148, 1)'));
 
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Global Pass 1: Soft translucent watercolor bank wash (feathers gently into Xuan paper)
+  // Global Pass 1: Soft translucent watercolor bank wash (feathers gently into antique silk)
   ctx.globalCompositeOperation = (!night && !freeze) ? 'multiply' : 'source-over';
   for (let i = 0; i < visible.length; i++) {
     const { s, alpha, widthPx } = visible[i];
-    _htlStrokeTaperedStream(ctx, s.p, w2s, widthPx * 1.28, washCol, alpha * (pureInk ? 0.44 : 0.48));
+    _htlStrokeTaperedStream(ctx, s.p, w2s, widthPx * 1.24, washCol, alpha * (pureInk ? 0.42 : 0.44));
   }
 
-  // Global Pass 2: Luminous pale Hwacheong water core on top (seamless across ALL junctions!)
+  // Global Pass 2: Soft mineral stone-turquoise water core on top (seamless across ALL junctions!)
   ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < visible.length; i++) {
     const { s, alpha, widthPx } = visible[i];
     if (widthPx < 0.85) continue;
-    _htlStrokeTaperedStream(ctx, s.p, w2s, Math.max(0.55, widthPx * 0.72), coreCol, alpha * (freeze ? 0.74 : 0.68));
+    _htlStrokeTaperedStream(ctx, s.p, w2s, Math.max(0.55, widthPx * 0.68), coreCol, alpha * (freeze ? 0.56 : 0.42));
   }
 
   ctx.restore();
