@@ -127,12 +127,35 @@ void main() {
   float pureWeight = clamp(1.0 - abs(uStyleMode - 1.0), 0.0, 1.0);
   vec3 col = mix(damCol, pureCol, pureWeight);
 
+  // Seamless high-zoom Xuan-paper ground transition (6x -> 15x):
+  // Dissolves magnified 4K macro brush smudges into crisp live multi-octave Hanji fibers
+  // while keeping real river corridors (dem.b) and soft terrain warmth intact for oblique city art!
+  float closeMix = smoothstep(5.5, 14.5, uZoom);
+  if (closeMix > 0.001 && uStyleMode < 1.5) {
+    vec3 warmPaper = mix(vec3(0.942, 0.912, 0.850), vec3(0.928, 0.922, 0.896), uSeasonMix);
+    vec3 purePaper = vec3(0.938, 0.918, 0.874);
+    vec3 paperSheet = mix(warmPaper, purePaper, pureWeight);
+    // Subtle organic fiber tone from multi-octave paper albedo (never flat!)
+    paperSheet *= mix(vec3(0.962, 0.956, 0.945), vec3(1.028, 1.024, 1.015), pAlb);
+    // Gentle elevation warmth (hills slightly warmer ochre, lowlands crisp rice-paper)
+    float hillTint = smoothstep(0.24, 0.72, dem.r);
+    paperSheet = mix(paperSheet, paperSheet * vec3(0.962, 0.948, 0.916), hillTint * (1.0 - pureWeight * 0.55) * 0.65);
+    // Preserve continuous Hwacheong river water wash underneath bridges, ports & riverforts
+    float riverMask = smoothstep(0.20, 0.62, dem.b);
+    vec3 riverWashThaw = mix(vec3(0.755, 0.832, 0.838), vec3(0.810, 0.812, 0.792), pureWeight);
+    vec3 riverWashFreeze = mix(vec3(0.865, 0.895, 0.908), vec3(0.880, 0.882, 0.872), pureWeight);
+    vec3 riverWash = mix(riverWashThaw, riverWashFreeze, uSeasonMix);
+    paperSheet = mix(paperSheet, riverWash * mix(0.96, 1.03, pAlb.g), riverMask * 0.78);
+    // Dissolve blurry 4K strokes while letting soft regional color memory breathe through
+    col = mix(col, paperSheet, closeMix * 0.88);
+  }
+
   // Subtle multi-scale paper-tooth embossing & raking oblique paper light (315 deg)
   vec3 lightDir = normalize(vec3(-0.48, -0.42, 0.77));
   float ndl = dot(pNrm, lightDir);
-  float toothDetail = mix(0.978, 1.022, pAlb.g);
+  float toothDetail = mix(0.976, 1.024, pAlb.g);
   float zoomPaperBoost = smoothstep(1.2, 12.0, uZoom);
-  col *= mix(1.0, toothDetail * (0.962 + 0.076 * ndl), 0.34 + 0.42 * zoomPaperBoost);
+  col *= mix(1.0, toothDetail * (0.956 + 0.088 * ndl), 0.34 + 0.52 * zoomPaperBoost);
 
   // Gentle water surface shimmer in thaw mode (using dem.b water mask!)
   if (dem.b > 0.35 && uSeasonMix < 0.85) {
@@ -156,9 +179,11 @@ void main() {
     vec3 nightBase = vec3(0.085, 0.115, 0.130) * (0.92 + 0.18 * pAlb.r);
     vec3 nightInk  = vec3(0.68, 0.76, 0.74);
     vec3 nightWater = vec3(0.11, 0.21, 0.27);
+    vec3 nightClose = mix(nightBase, nightWater, smoothstep(0.20, 0.62, dem.b) * 0.62);
     col = mix(nightBase, nightInk, pow(inkAmt, 0.78) * 0.86);
     col = mix(col, nightWater, dem.b * 0.62);
-    col += vec3(0.03, 0.025, 0.018) * max(0.0, ndl - 0.55);
+    col = mix(col, nightClose, closeMix * 0.84);
+    col += vec3(0.032, 0.026, 0.019) * max(0.0, ndl - 0.52);
   }
 
   // --- OPTIONAL TANAKA (1950) ILLUMINATED TOPOGRAPHIC CONTOURS (Layer Toggle, Default OFF!) ---

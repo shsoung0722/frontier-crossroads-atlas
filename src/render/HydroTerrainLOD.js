@@ -162,6 +162,9 @@ export function drawHydrologyLOD(ctx, {
   const r1 = Math.max(0, Math.min(_HTL_ROWS - 1, Math.floor(maxY / _HTL_CELL)));
 
   // Active nearby settlement footprints at deep zoom (6x+) so village interior plans remain 100% clean!
+  const closeZoomFade = 1 - htlSmoothstep(9.5, 14.5, zoom);
+  if (closeZoomFade <= 0.01) return;
+
   const activePlaces = [];
   if (zoom >= 5.8 && worldData?.places) {
     for (let pi = 0; pi < worldData.places.length; pi++) {

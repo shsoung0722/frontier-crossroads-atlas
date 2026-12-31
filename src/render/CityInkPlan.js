@@ -1,20 +1,25 @@
 // ============================================================================
-// Universal East Asian Ink-Scroll Settlement Interior Plan Renderer (6x..45x)
+// East Asian Oblique Ink-Scroll Settlement & City Renderer (v6 · 6x..45x)
 // ----------------------------------------------------------------------------
-// Unfolds ALL 82 settlements, forts, relays, towns, villages, dunjeon camps,
-// river/sea ports, markets, nomad camps, mines, bridges & mountain passes into
-// authentic hand-brushed East Asian ink-and-wash architectural plans:
-//   - Curved-eave tile roofs (팔작/우진각), ㅁ/ㄷ/ㄱ courtyard compounds (중정),
-//     top-down straw-hatched thatched cottages (초가+헛간+텃밭), felt yurts
-//   - Dense residential wards & inn alleys populating naturally around plazas,
-//     seamlessly blended onto real baked 4K rivers/terrain (zero opaque water
-//     boxes or floating field tickets!)
-//   - Contextual facilities: post-roads & horse paddocks (역참), walled 읍성,
-//     curved watermill brooks (수차촌), climbing kilns (가마촌), stout timber
-//     stockades (둔전), stone quays & moored junks (포구/나루), awning stalls
-//     (장시), circular clan ordo yurts & springs (초원), adits & smelters (광산),
-//     oriented bridge spans on real rivers (교량), hachured cliff passes (협로)
-//   - Clickable interior districts for every place (canonical or auto-synthesized)
+// Reimagines ALL 83 settlements, citadels, mountain fortresses, river forts,
+// canyon gates, post relays, ports, markets, taiga stockades, steppe ordos,
+// bridges, passes & rural villages in authentic Joseon Doseongdo / Eupseongdo
+// 2.5D oblique semi-aerial sumi-e & light mineral wash (수묵담채):
+//   - Zero CAD rectangles, zero opaque UI boxes, zero neon accents
+//   - Multiply ink-into-Xuan-paper compositing over live high-zoom Hanji grain
+//   - Painter's Algorithm (North -> South Y-sorted) oblique hip-and-gable tile
+//     roofs (팔작/맞배), notched log cabins (귀틀집), straw-dome thatched huts
+//     (초가), domed felt yurts (게르), and hand-inked pines / willows / conifers
+//   - Terrain- & culture-specific perimeters:
+//       * Plain citadels & dual-walled capital (손맛 방형/이중 석성 + 여장 + 문루)
+//       * Organic ridge-hugging mountain fortresses (비정형 포곡식 산성 + 준법)
+//       * Semicircular river-cliff citadels & stone quays (강안 반원 성곽)
+//       * Triple-barbican canyon cliff gates (절벽 협곡 삼중 관문)
+//       * Sharpened vertical-log taiga stockades & open steppe/rural villages
+//   - Zero-box district scene vignettes (actual palaces, drill yards, granaries,
+//     irrigation canals, merchant inns, shipyards, kilns & adits) + subtle
+//     cinnabar corner brush brackets (⌜ ⌝ ⌞ ⌟) ONLY on hover/selection
+//   - Traditional shan-shui cloud mist bands (운무) & distant pine ink framing
 // ============================================================================
 
 import { makeRng, hash2, strokeHandInked, strokeBrushLine, drawPaperInkText } from './InkBrush.js';
@@ -44,8 +49,7 @@ function _cpSeed(place) {
     : _cpHashStr(place?.id || place?.name);
 }
 
-// Subdivide a polyline so hand-inked Catmull-Rom walls keep crisp architectural corners (never ballooning!)
-function _cpSubdividePoly(pts, closed = false, segsPerEdge = 4) {
+function _cpSubdividePoly(pts, closed = false, segsPerEdge = 5) {
   const out = [];
   const n = pts.length;
   const edgeCount = closed ? n : n - 1;
@@ -61,7 +65,10 @@ function _cpSubdividePoly(pts, closed = false, segsPerEdge = 4) {
   return out;
 }
 
-// Resolve rich architectural archetype for ANY of the 82 places
+// ============================================================================
+// Public Settlement Archetype, Title & Effective Districts API
+// ============================================================================
+
 export function resolveSettlementArchetype(place) {
   if (!place) return 'village_rural';
   const name = String(place.name || '');
@@ -117,7 +124,6 @@ export function hasDetailedPlan(place) {
   return !!(place && Number.isFinite(place.x) && Number.isFinite(place.y) && place.vignette !== 'sacred');
 }
 
-// Physical blueprint scale in world km per local unit (generous detail at 15x..30x, zero inter-place collisions!)
 export function getCityUnitKm(place) {
   const arch = resolveSettlementArchetype(place);
   if (arch === 'capital') return 2.55;
@@ -127,7 +133,6 @@ export function getCityUnitKm(place) {
   return 1.92;
 }
 
-// Contextual Korean cartographic suffix (used in drawer UI)
 export function getPlanTitleSuffix(place) {
   const arch = resolveSettlementArchetype(place);
   const name = String(place?.name || '');
@@ -156,13 +161,11 @@ export function getPlanTitleSuffix(place) {
   }
 }
 
-// Deduplicated authentic Korean map title (never stutters "역참 역참도" or "도성 도성도"!)
 export function getPlanTitle(place) {
   const name = String(place?.name || '').trim();
   const suffix = getPlanTitleSuffix(place);
   const stem = suffix.endsWith('도') ? suffix.slice(0, -1) : suffix;
 
-  // Natural compound endings that take direct "도" (e.g. 설벽산성도, 삼합 부석교도, 현령 고개도, 사르탄 대마시도)
   const directEndings = [
     '도성', '역참', '나루', '포구', '협로', '협곡', '절벽', '고개', '령',
     '관문', '관소', '산성', '강성', '주둔성', '부속성', '현성', '읍성',
@@ -195,7 +198,6 @@ export function getZoomCtaLabel(place) {
   return '마을 내부 확대 (18×)';
 }
 
-// Synthesize concise, crisp, clickable interior landmarks for every place without hand-authored districts
 export function getEffectiveDistricts(place) {
   if (!place) return [];
   if (Array.isArray(place.districts) && place.districts.length > 0) return place.districts;
@@ -262,8 +264,8 @@ export function getEffectiveDistricts(place) {
     list = [
       { id: 'auto_plaza', name: isForest ? '부족 모닥불터' : '당산·우물터', kind: 'plaza', rx: -0.35, ry: -0.45, rw: 2.35, rh: 1.55,
         desc: isForest ? '사냥감을 나누고 겨울 땔감을 쌓아 두는 삼림 촌락의 중심 공터.' : '수백 년 된 당산나무와 돌우물 둘레로 길손과 마을 사람이 모이는 마당.' },
-      { id: 'auto_ward', name: isForest ? '통나무 촌락' : '초가·텃밭길', kind: 'ward', rx: -2.1, ry: 1.65, rw: 2.9, rh: 1.65,
-        desc: isForest ? '침엽수 숲 개간지에 낮게 자리 잡은 사냥꾼과 화전민의 거처.' : '초가 본채와 ㄱ자 헛간, 채소 텃밭이 어우러진 고즈넉한 마을 골목.' },
+      { id: 'auto_ward', name: isForest ? '귀틀 촌락' : '초가·텃밭길', kind: 'ward', rx: -2.1, ry: 1.65, rw: 2.9, rh: 1.65,
+        desc: isForest ? '침엽수 숲 개간지에 낮게 자리 잡은 사냥꾼과 화전민의 통나무 귀틀집 거처.' : '초가 본채와 ㄱ자 헛간, 채소 텃밭이 어우러진 고즈넉한 마을 골목.' },
       { id: 'auto_work', name: isForest ? '모피 건조장' : (isOrchard ? '과수·약초터' : (isReed ? '갈대 나루' : '공동 타작마당')), kind: isReed ? 'port' : 'warehouse', rx: 2.2, ry: 1.25, rw: 2.5, rh: 1.55,
         desc: isForest ? '잡아 온 짐승 가죽과 건육을 손질하는 목조 건조대.' : (isOrchard ? '산록 과실과 채취한 약초를 말려 묶어 두는 채반 마당.' : (isReed ? '강변 갈대숲 사이에 댄 작은 나룻배와 어구 보관처.' : '수확한 벼와 잡곡을 털고 쌓아 두는 햇볕 바른 공동 타작터.')) },
     ];
@@ -272,7 +274,7 @@ export function getEffectiveDistricts(place) {
     list = [
       { id: 'auto_cmd', name: isHQ ? '둔전 본영' : '둔전 감관소', kind: 'palace', rx: 0, ry: -1.85, rw: 2.85, rh: 1.65,
         desc: '군농(軍農) 둔전의 종자 배분·수확량·경계 근무를 지휘하는 목책 내 관사.' },
-      { id: 'auto_drill', name: '병영·연병장', kind: 'paddock', rx: -2.25, ry: 0.45, rw: 2.35, rh: 1.55,
+      { id: 'auto_drill', name: '병영·연병장', kind: 'military', rx: -2.25, ry: 0.45, rw: 2.35, rh: 1.55,
         desc: '농한기와 비상시 무장 훈련을 치르는 단단히 다진 흙 연병장과 병사 숙소.' },
       { id: 'auto_gran', name: '군량·농기구고', kind: 'warehouse', rx: 2.3, ry: 0.45, rw: 2.35, rh: 1.55,
         desc: '영삭성으로 보낼 군량미와 철제 보습·병기를 함께 보관하는 창고.' },
@@ -329,7 +331,7 @@ export function getEffectiveDistricts(place) {
         desc: isDepot ? '전선으로 보낼 군량·피복·병기를 출납하는 후방 병참 지휘청.' : '주변 요충지와 국경선을 한눈에 내려다보는 성루 지휘소.' },
       { id: 'auto_store', name: isDepot ? '군량·병기고' : '군량·무기고', kind: 'warehouse', rx: -2.25, ry: 1.0, rw: 2.35, rh: 1.55,
         desc: '결빙기 보급이 끊겨도 버틸 수 있게 비축한 곡식과 화살·무구 창고.' },
-      { id: 'auto_bks', name: '병영·봉수대', kind: 'barracks', rx: 2.25, ry: 1.0, rw: 2.35, rh: 1.55,
+      { id: 'auto_bks', name: '병영·봉수대', kind: 'military', rx: 2.25, ry: 1.0, rw: 2.35, rh: 1.55,
         desc: '상주 수비대 막사와 위급 시 연기를 피워 올리는 봉수 화덕.' },
     ];
   } else if (arch === 'bridge_stone' || arch === 'bridge_wood') {
@@ -345,7 +347,7 @@ export function getEffectiveDistricts(place) {
     list = [
       { id: 'auto_road', name: '협로 고갯길', kind: 'pass', rx: 0, ry: 0.1, rw: 2.45, rh: 1.45,
         desc: '깎아지른 절벽과 산령 사이를 굽이쳐 오르는 유일한 횡단 산길.' },
-      { id: 'auto_bcn', name: '능선 봉수대', kind: 'barracks', rx: -2.25, ry: -1.65, rw: 2.25, rh: 1.45,
+      { id: 'auto_bcn', name: '능선 봉수대', kind: 'military', rx: -2.25, ry: -1.65, rw: 2.25, rh: 1.45,
         desc: '고개를 넘는 적정과 상단을 가장 먼저 포착해 신호를 보내는 돌초소.' },
       { id: 'auto_shrine', name: '고개 주막·서낭당', kind: 'ward', rx: 2.25, ry: 1.65, rw: 2.55, rh: 1.5,
         desc: '험준한 고개를 넘기 전 숨을 고르고 무사를 비는 돌무더기 서낭당과 주막.' },
@@ -356,25 +358,1561 @@ export function getEffectiveDistricts(place) {
   return list;
 }
 
-// ---- Deterministic Architectural Blueprint Layout Synthesizer ----
+// ============================================================================
+// Unified Exterior Sumi-e & Light Mineral Wash Palette (100% Matched to 4K Map)
+// ============================================================================
+
+function _cpPalette({ night = false, pureInk = false, freeze = false }) {
+  if (night) {
+    return {
+      night: true, pureInk, freeze,
+      ink: 'rgba(220, 232, 228, 0.88)',
+      inkMid: 'rgba(176, 198, 194, 0.62)',
+      inkSoft: 'rgba(146, 172, 168, 0.34)',
+      inkFaint: 'rgba(130, 158, 156, 0.18)',
+      shadow: 'rgba(6, 11, 13, 0.34)',
+      roofWash: 'rgba(92, 116, 122, 0.42)',
+      roofDark: 'rgba(128, 154, 156, 0.48)',
+      roofHi: 'rgba(214, 228, 224, 0.42)',
+      wallStone: 'rgba(110, 132, 130, 0.34)',
+      wallFace: 'rgba(64, 82, 84, 0.56)',
+      thatchWash: 'rgba(156, 138, 102, 0.36)',
+      woodWash: 'rgba(132, 112, 84, 0.40)',
+      earthWash: 'rgba(138, 126, 98, 0.18)',
+      waterWash: freeze ? 'rgba(158, 192, 206, 0.32)' : 'rgba(54, 102, 118, 0.44)',
+      waterEdge: 'rgba(144, 196, 212, 0.46)',
+      pineWash: 'rgba(72, 114, 96, 0.42)',
+      pineDark: 'rgba(52, 88, 72, 0.54)',
+      willowWash: 'rgba(98, 140, 118, 0.38)',
+      farmWash: 'rgba(76, 104, 82, 0.20)',
+      mistCol: 'rgba(16, 24, 28, 0.54)',
+      hillWash: 'rgba(104, 128, 126, 0.16)',
+      snowCap: 'rgba(226, 238, 242, 0.42)',
+      seal: 'rgba(214, 92, 76, 0.84)',
+      sealSoft: 'rgba(214, 92, 76, 0.16)',
+      paperBreath: 'rgba(16, 23, 27, 0.72)',
+    };
+  }
+  if (pureInk) {
+    return {
+      night: false, pureInk: true, freeze,
+      ink: 'rgba(34, 30, 25, 0.86)',
+      inkMid: 'rgba(62, 56, 48, 0.58)',
+      inkSoft: 'rgba(84, 78, 68, 0.30)',
+      inkFaint: 'rgba(96, 90, 80, 0.14)',
+      shadow: 'rgba(34, 30, 24, 0.13)',
+      roofWash: 'rgba(74, 70, 64, 0.32)',
+      roofDark: 'rgba(52, 48, 44, 0.44)',
+      roofHi: 'rgba(244, 239, 228, 0.54)',
+      wallStone: 'rgba(98, 92, 84, 0.24)',
+      wallFace: 'rgba(82, 76, 68, 0.34)',
+      thatchWash: 'rgba(116, 110, 98, 0.26)',
+      woodWash: 'rgba(102, 94, 82, 0.26)',
+      earthWash: 'rgba(120, 114, 102, 0.13)',
+      waterWash: 'rgba(118, 116, 110, 0.24)',
+      waterEdge: 'rgba(68, 64, 58, 0.42)',
+      pineWash: 'rgba(62, 58, 52, 0.32)',
+      pineDark: 'rgba(42, 38, 34, 0.44)',
+      willowWash: 'rgba(78, 74, 66, 0.28)',
+      farmWash: 'rgba(108, 104, 94, 0.12)',
+      mistCol: 'rgba(242, 236, 224, 0.62)',
+      hillWash: 'rgba(74, 70, 62, 0.12)',
+      snowCap: 'rgba(248, 246, 240, 0.48)',
+      seal: 'rgba(162, 46, 36, 0.80)',
+      sealSoft: 'rgba(162, 46, 36, 0.11)',
+      paperBreath: 'rgba(242, 236, 224, 0.68)',
+    };
+  }
+  // Damchae (수묵담채 — exact twin of 4K Xuan-paper map: ink + muted Hwacheong + ochre + antique pine!)
+  return {
+    night: false, pureInk: false, freeze,
+    ink: 'rgba(34, 29, 24, 0.86)',
+    inkMid: 'rgba(60, 52, 42, 0.60)',
+    inkSoft: 'rgba(84, 73, 58, 0.32)',
+    inkFaint: 'rgba(98, 86, 68, 0.15)',
+    shadow: 'rgba(32, 26, 19, 0.13)',
+    roofWash: freeze ? 'rgba(68, 78, 82, 0.34)' : 'rgba(62, 74, 76, 0.36)',
+    roofDark: freeze ? 'rgba(48, 56, 60, 0.46)' : 'rgba(44, 52, 54, 0.48)',
+    roofHi: 'rgba(246, 240, 226, 0.56)',
+    wallStone: freeze ? 'rgba(96, 94, 88, 0.24)' : 'rgba(102, 92, 78, 0.26)',
+    wallFace: freeze ? 'rgba(82, 80, 76, 0.34)' : 'rgba(88, 78, 66, 0.36)',
+    thatchWash: freeze ? 'rgba(136, 126, 108, 0.32)' : 'rgba(154, 124, 80, 0.34)',
+    woodWash: freeze ? 'rgba(112, 96, 76, 0.30)' : 'rgba(124, 96, 64, 0.32)',
+    earthWash: freeze ? 'rgba(142, 134, 118, 0.15)' : 'rgba(160, 134, 94, 0.19)',
+    waterWash: freeze ? 'rgba(176, 196, 206, 0.36)' : 'rgba(92, 140, 148, 0.34)',
+    waterEdge: freeze ? 'rgba(82, 108, 120, 0.40)' : 'rgba(46, 88, 100, 0.46)',
+    pineWash: freeze ? 'rgba(64, 82, 76, 0.34)' : 'rgba(48, 76, 56, 0.38)',
+    pineDark: freeze ? 'rgba(46, 62, 56, 0.46)' : 'rgba(34, 58, 42, 0.48)',
+    willowWash: freeze ? 'rgba(82, 98, 92, 0.30)' : 'rgba(72, 104, 72, 0.34)',
+    farmWash: freeze ? 'rgba(124, 126, 116, 0.12)' : 'rgba(112, 132, 86, 0.15)',
+    mistCol: freeze ? 'rgba(238, 240, 238, 0.62)' : 'rgba(243, 235, 218, 0.60)',
+    hillWash: freeze ? 'rgba(78, 86, 88, 0.12)' : 'rgba(84, 88, 78, 0.13)',
+    snowCap: 'rgba(248, 248, 244, 0.50)',
+    seal: 'rgba(168, 46, 36, 0.84)',
+    sealSoft: 'rgba(168, 46, 36, 0.12)',
+    paperBreath: freeze ? 'rgba(238, 240, 238, 0.70)' : 'rgba(243, 235, 218, 0.70)',
+  };
+}
+
+// ============================================================================
+// Hand-Brushed Organic Geometry Helpers (Zero CAD Lines!)
+// ============================================================================
+
+function _cpJitterPts(pts, amp, seed, closed = false) {
+  const n = pts.length;
+  return pts.map(([x, y], i) => {
+    const endFade = closed ? 1 : Math.sin((i / Math.max(1, n - 1)) * Math.PI);
+    const k = closed ? 1 : (0.35 + 0.65 * endFade);
+    const dx = (hash2(i * 19, seed, 3) - 0.5) * 2 * amp * k;
+    const dy = (hash2(i * 19, seed, 7) - 0.5) * 2 * amp * k;
+    return [x + dx, y + dy];
+  });
+}
+
+// Soft layered watercolor wash polygon (soaks into Xuan paper via multiply!)
+function _cpWashPoly(ctx, pts, color, P, { wobble = 0, seed = 11 } = {}) {
+  if (!pts || pts.length < 3) return;
+  const p = wobble > 0 ? _cpJitterPts(pts, wobble, seed, true) : pts;
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < p.length; i++) {
+    const [x, y] = p[i];
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Soft oval watercolor wash dab (for courtyards, earth clearings, shadows)
+function _cpWashBlob(ctx, cx, cy, rx, ry, color, P, seed = 17, rot = 0) {
+  const pts = [];
+  const N = 16;
+  const cosR = Math.cos(rot), sinR = Math.sin(rot);
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const jitter = 0.86 + hash2(i * 7, seed, 11) * 0.28;
+    const lx = Math.cos(a) * rx * jitter;
+    const ly = Math.sin(a) * ry * jitter;
+    pts.push([cx + lx * cosR - ly * sinR, cy + lx * sinR + ly * cosR]);
+  }
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const curr = pts[i];
+    const next = pts[(i + 1) % N];
+    const mx = (curr[0] + next[0]) * 0.5;
+    const my = (curr[1] + next[1]) * 0.5;
+    if (i === 0) {
+      const prev = pts[N - 1];
+      ctx.moveTo((prev[0] + curr[0]) * 0.5, (prev[1] + curr[1]) * 0.5);
+    }
+    ctx.quadraticCurveTo(curr[0], curr[1], mx, my);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Layered Hwacheong watercolor stream / moat / canal (3-pass bleed + ink ripple lines)
+function _cpWatercolorStream(ctx, pts, width, P, { closed = false, seed = 23, ripples = true } = {}) {
+  if (!pts || pts.length < 2) return;
+  const sub = _cpSubdividePoly(pts, closed, closed ? 4 : 5);
+  const jPts = _cpJitterPts(sub, Math.min(3.5, width * 0.14), seed, closed);
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const trace = (arr) => {
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      if (i === 0) ctx.moveTo(arr[i][0], arr[i][1]);
+      else ctx.lineTo(arr[i][0], arr[i][1]);
+    }
+    if (closed) ctx.closePath();
+  };
+
+  // Pass 1: wide faint bleed halo
+  ctx.save();
+  ctx.globalAlpha *= 0.42;
+  ctx.strokeStyle = P.waterWash;
+  ctx.lineWidth = width * 1.24;
+  trace(jPts);
+  ctx.stroke();
+  ctx.restore();
+
+  // Pass 2: core Hwacheong pigment wash
+  ctx.save();
+  ctx.globalAlpha *= 0.88;
+  ctx.strokeStyle = P.waterWash;
+  ctx.lineWidth = width * 0.88;
+  trace(jPts);
+  ctx.stroke();
+  ctx.restore();
+
+  // Pass 3: subtle mineral bank ink edge + fine flowing water wave strokes (수파문)
+  if (ripples && width >= 4) {
+    ctx.save();
+    ctx.strokeStyle = P.waterEdge;
+    ctx.lineWidth = Math.max(0.55, width * 0.055);
+    ctx.globalAlpha *= 0.62;
+    const step = Math.max(2, Math.floor(jPts.length / 18));
+    ctx.beginPath();
+    for (let i = 1; i < jPts.length - 1; i += step) {
+      const a = jPts[i - 1], b = jPts[i], c = jPts[i + 1];
+      const tx = c[0] - a[0], ty = c[1] - a[1];
+      const len = Math.hypot(tx, ty) || 1;
+      const nx = -ty / len, ny = tx / len;
+      const off = (hash2(i, seed, 5) - 0.5) * width * 0.34;
+      const rl = Math.min(width * 0.85, len * 0.55);
+      const sx = b[0] + nx * off - (tx / len) * rl * 0.5;
+      const sy = b[1] + ny * off - (ty / len) * rl * 0.5;
+      const ex = b[0] + nx * off + (tx / len) * rl * 0.5;
+      const ey = b[1] + ny * off + (ty / len) * rl * 0.5;
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(b[0] + nx * (off + 1.1), b[1] + ny * (off + 1.1), ex, ey);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ============================================================================
+// 2.5D Oblique East Asian Architectural Primitives (Doseongdo / Donggwoldo)
+// ============================================================================
+
+// Oblique sweeping hip-and-gable roof building (팔작/맞배 기와집 — semi-aerial!)
+function _cpObliqueTileBuilding(ctx, x, y, w, h, P, {
+  doubleTier = false,
+  darkRoof = false,
+  gable = false,
+  plinth = false,
+  seed = 1,
+} = {}) {
+  const hw = w * 0.5;
+  const wallH = Math.max(2.2, h * (doubleTier ? 0.42 : 0.40));
+  const roofH = Math.max(3.0, h * (doubleTier ? 0.62 : 0.64));
+  const baseY = y + h * 0.38;
+  const eaveY = baseY - wallH;
+  const lw = Math.max(0.62, Math.min(1.32, w * 0.042));
+  const lwFine = Math.max(0.42, lw * 0.68);
+  const j = (k) => (hash2(seed, k, 13) - 0.5) * Math.min(1.2, w * 0.025);
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+
+  // Soft cast shadow on Xuan paper (SE direction, matching 315° NW map light)
+  ctx.fillStyle = P.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.08, baseY + wallH * 0.14, hw * 0.96, Math.max(2.0, wallH * 0.46), 0.06, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Optional stone foundation plinth (기단 / 월대)
+  if (plinth) {
+    const pw = hw * 0.92;
+    const ph = Math.max(2.0, wallH * 0.38);
+    ctx.fillStyle = P.wallStone;
+    ctx.beginPath();
+    ctx.moveTo(x - pw, baseY);
+    ctx.lineTo(x + pw, baseY);
+    ctx.lineTo(x + pw * 1.04, baseY + ph);
+    ctx.lineTo(x - pw * 1.04, baseY + ph);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = lwFine;
+    ctx.stroke();
+  }
+
+  // Oblique timber facade & shaded recessed wall under eaves
+  const fw = hw * 0.78;
+  ctx.fillStyle = P.woodWash;
+  ctx.beginPath();
+  ctx.moveTo(x - fw + j(1), eaveY);
+  ctx.lineTo(x + fw + j(2), eaveY);
+  ctx.lineTo(x + fw + j(3), baseY);
+  ctx.lineTo(x - fw + j(4), baseY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Hand-inked wooden columns & foundation sill
+  ctx.strokeStyle = P.inkMid;
+  ctx.lineWidth = lwFine;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  const cols = w >= 28 ? 4 : (w >= 14 ? 3 : 2);
+  for (let c = 0; c < cols; c++) {
+    const cxCol = x - fw * 0.92 + (fw * 1.84 * c) / Math.max(1, cols - 1);
+    ctx.moveTo(cxCol, eaveY + 0.5);
+    ctx.lineTo(cxCol + j(10 + c) * 0.4, baseY);
+  }
+  ctx.moveTo(x - fw * 1.02, baseY);
+  ctx.lineTo(x + fw * 1.02, baseY);
+  ctx.stroke();
+
+  // Dark central doorway / gate opening when readable
+  if (w >= 10) {
+    const dw = Math.max(1.5, w * 0.12);
+    const dh = Math.max(2.0, wallH * 0.68);
+    ctx.fillStyle = P.inkMid;
+    ctx.beginPath();
+    ctx.moveTo(x - dw, baseY);
+    ctx.lineTo(x - dw, baseY - dh * 0.65);
+    ctx.quadraticCurveTo(x, baseY - dh * 1.05, x + dw, baseY - dh * 0.65);
+    ctx.lineTo(x + dw, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Sweeping concave roof tier (팔작/맞배 처마 반전)
+  const drawTier = (tx, tEaveY, tw, th, isUpper) => {
+    const thw = tw * 0.52;
+    const ridgeW = tw * (gable ? 0.44 : (isUpper ? 0.30 : 0.33));
+    const rTop = tEaveY - th;
+    const tipY = tEaveY - th * 0.14;
+
+    ctx.beginPath();
+    ctx.moveTo(tx - ridgeW + j(20), rTop);
+    ctx.lineTo(tx + ridgeW + j(21), rTop);
+    // Concave right eave sweep
+    ctx.quadraticCurveTo(tx + thw * 0.64, rTop + th * 0.56, tx + thw, tipY);
+    // Gentle hanging lower eave curve
+    ctx.quadraticCurveTo(tx, tEaveY + th * 0.14, tx - thw, tipY);
+    // Concave left eave sweep
+    ctx.quadraticCurveTo(tx - thw * 0.64, rTop + th * 0.56, tx - ridgeW + j(20), rTop);
+    ctx.closePath();
+
+    ctx.fillStyle = darkRoof ? P.roofDark : P.roofWash;
+    ctx.fill();
+
+    // Subtle upper-slope darker ink band (creates unmistakable 2.5D volume!)
+    ctx.save();
+    ctx.globalAlpha *= 0.38;
+    ctx.fillStyle = P.inkMid;
+    ctx.beginPath();
+    ctx.moveTo(tx - ridgeW, rTop);
+    ctx.lineTo(tx + ridgeW, rTop);
+    ctx.lineTo(tx + thw * 0.72, rTop + th * 0.36);
+    ctx.lineTo(tx - thw * 0.72, rTop + th * 0.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Fine vertical tile ribs (기와골)
+    if (tw >= 13) {
+      ctx.strokeStyle = P.inkSoft;
+      ctx.lineWidth = Math.max(0.38, lwFine * 0.78);
+      const ribs = Math.min(8, Math.max(3, Math.floor(tw / 5.2)));
+      ctx.beginPath();
+      for (let i = 1; i <= ribs; i++) {
+        const f = i / (ribs + 1) - 0.5;
+        ctx.moveTo(tx + f * ridgeW * 1.85, rTop + th * 0.12);
+        ctx.lineTo(tx + f * tw * 0.90, tEaveY + th * 0.04);
+      }
+      ctx.stroke();
+    }
+
+    // Main roof ridge beam (용마루) with delicate upturned finials (치미)
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = lw * 1.18;
+    ctx.beginPath();
+    ctx.moveTo(tx - ridgeW - th * 0.09, rTop - th * 0.07);
+    ctx.quadraticCurveTo(tx, rTop + th * 0.05, tx + ridgeW + th * 0.09, rTop - th * 0.07);
+    ctx.stroke();
+
+    // Crisp winter snow dusting on upper ridge in freeze mode
+    if (P.freeze && !P.night && tw >= 10) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = P.snowCap;
+      ctx.lineWidth = Math.max(0.8, lwFine * 1.1);
+      ctx.beginPath();
+      ctx.moveTo(tx - ridgeW * 0.9, rTop - th * 0.02);
+      ctx.quadraticCurveTo(tx, rTop + th * 0.06, tx + ridgeW * 0.9, rTop - th * 0.02);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
+  if (doubleTier) {
+    drawTier(x, eaveY + roofH * 0.10, w, roofH * 0.62, false);
+    // Upper recessed clerestory timber story
+    const uw = hw * 0.54;
+    const uBase = eaveY - roofH * 0.34;
+    const uTop = uBase - wallH * 0.68;
+    ctx.fillStyle = P.woodWash;
+    ctx.fillRect(x - uw, uTop, uw * 2, uBase - uTop);
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = lwFine;
+    ctx.beginPath();
+    ctx.moveTo(x - uw, uTop); ctx.lineTo(x - uw, uBase);
+    ctx.moveTo(x + uw, uTop); ctx.lineTo(x + uw, uBase);
+    ctx.stroke();
+    drawTier(x, uTop + roofH * 0.06, w * 0.72, roofH * 0.56, true);
+  } else {
+    drawTier(x, eaveY + roofH * 0.10, w, roofH, true);
+  }
+
+  ctx.restore();
+}
+
+// Oblique traditional compound (ㅁ/ㄷ/ㄱ courtyard 한옥 / 사합원)
+function _cpObliqueCourtyard(ctx, x, y, w, h, P, { shape = 'courtyard', hasTree = false, seed = 1 } = {}) {
+  if (w < 11 || h < 9) {
+    _cpObliqueTileBuilding(ctx, x, y, w, h * 0.85, P, { seed });
+    return;
+  }
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  // Soft swept-earth inner courtyard wash
+  _cpWashBlob(ctx, x, y + hh * 0.06, hw * 0.76, hh * 0.64, P.earthWash, P, seed + 2);
+
+  // Subtle low compound ink fence/wall enclosing the yard
+  const pts = [
+    [x - hw * 0.82, y - hh * 0.45],
+    [x + hw * 0.82, y - hh * 0.45],
+    [x + hw * 0.82, y + hh * 0.64],
+    [x - hw * 0.82, y + hh * 0.64],
+  ];
+  strokeHandInked(ctx, pts, { width: Math.max(0.55, w * 0.025), color: P.inkSoft, wobble: 0.45, closed: true, seed: seed + 5, multiply: !P.night, night: P.night });
+
+  // Painter's order (North -> Mid -> South):
+  // 1. North Main Hall (안채)
+  _cpObliqueTileBuilding(ctx, x, y - hh * 0.40, w * 0.88, h * 0.44, P, { seed: seed + 11 });
+  // 2. Wing halls (행랑채)
+  if (shape === 'courtyard' || shape === 'U') {
+    _cpObliqueTileBuilding(ctx, x - hw * 0.54, y + hh * 0.08, w * 0.36, h * 0.36, P, { gable: true, seed: seed + 13 });
+    _cpObliqueTileBuilding(ctx, x + hw * 0.54, y + hh * 0.08, w * 0.36, h * 0.36, P, { gable: true, seed: seed + 17 });
+  } else if (shape === 'L') {
+    _cpObliqueTileBuilding(ctx, x - hw * 0.44, y + hh * 0.14, w * 0.44, h * 0.36, P, { gable: true, seed: seed + 19 });
+  }
+  // 3. Optional courtyard ink pine
+  if (hasTree && w >= 18) {
+    _cpObliqueInkTree(ctx, x + hw * 0.08, y + hh * 0.18, Math.min(w, h) * 0.19, P, 'pine', seed + 23);
+  }
+  // 4. South gatehouse (대문채) on full ㅁ courtyard
+  if (shape === 'courtyard') {
+    _cpObliqueTileBuilding(ctx, x, y + hh * 0.54, w * 0.62, h * 0.32, P, { gable: true, seed: seed + 29 });
+  }
+}
+
+// Oblique rounded straw-dome thatched cottage (초가집 + 싸리울타리 — zero brown pills!)
+function _cpObliqueThatchHouse(ctx, x, y, w, h, P, { shape = 'rect', yard = false, seed = 1 } = {}) {
+  const hw = w * 0.5;
+  const wallH = Math.max(2.0, h * 0.36);
+  const roofH = Math.max(2.8, h * 0.62);
+  const baseY = y + h * 0.35;
+  const eaveY = baseY - wallH;
+  const lw = Math.max(0.58, Math.min(1.15, w * 0.044));
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+
+  // Optional courtyard & brushwood fence (싸리울타리)
+  if (yard && w >= 10) {
+    _cpWashBlob(ctx, x, baseY + wallH * 0.52, hw * 1.05, h * 0.46, P.earthWash, P, seed + 4);
+    const fPts = [
+      [x - hw * 1.02, baseY - wallH * 0.1],
+      [x - hw * 0.96, baseY + h * 0.62],
+      [x + hw * 0.96, baseY + h * 0.62],
+      [x + hw * 1.02, baseY - wallH * 0.1],
+    ];
+    strokeHandInked(ctx, fPts, { width: Math.max(0.45, lw * 0.65), color: P.inkSoft, wobble: 0.6, seed: seed + 9, multiply: !P.night, night: P.night });
+  }
+
+  // Soft paper shadow
+  ctx.fillStyle = P.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.07, baseY + wallH * 0.12, hw * 0.94, Math.max(1.8, wallH * 0.42), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawSingle = (cx, cBaseY, cw, ch) => {
+    const chw = cw * 0.5;
+    const cWallH = Math.max(1.8, ch * 0.36);
+    const cRoofH = Math.max(2.6, ch * 0.64);
+    const cEaveY = cBaseY - cWallH;
+
+    // Mud-plaster wall
+    ctx.fillStyle = P.earthWash;
+    ctx.beginPath();
+    ctx.rect(cx - chw * 0.72, cEaveY, chw * 1.44, cWallH);
+    ctx.fill();
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = Math.max(0.45, lw * 0.72);
+    ctx.beginPath();
+    ctx.moveTo(cx - chw * 0.72, cEaveY); ctx.lineTo(cx - chw * 0.72, cBaseY);
+    ctx.lineTo(cx + chw * 0.72, cBaseY); ctx.lineTo(cx + chw * 0.72, cEaveY);
+    ctx.stroke();
+
+    // Dark wooden door
+    if (cw >= 8) {
+      ctx.fillStyle = P.inkMid;
+      ctx.fillRect(cx - cw * 0.09, cBaseY - cWallH * 0.70, cw * 0.18, cWallH * 0.70);
+    }
+
+    // Soft puffy dome-like Korean straw thatch roof (초가지붕)
+    ctx.beginPath();
+    ctx.moveTo(cx - chw * 1.04, cEaveY + cRoofH * 0.08);
+    ctx.quadraticCurveTo(cx - chw * 0.85, cEaveY - cRoofH * 0.98, cx, cEaveY - cRoofH);
+    ctx.quadraticCurveTo(cx + chw * 0.85, cEaveY - cRoofH * 0.98, cx + chw * 1.04, cEaveY + cRoofH * 0.08);
+    ctx.quadraticCurveTo(cx, cEaveY + cRoofH * 0.24, cx - chw * 1.04, cEaveY + cRoofH * 0.08);
+    ctx.closePath();
+    ctx.fillStyle = P.thatchWash;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    // Delicate straw weave hatch ticks + braided ridge (용마름)
+    if (cw >= 10) {
+      ctx.strokeStyle = P.inkSoft;
+      ctx.lineWidth = Math.max(0.36, lw * 0.56);
+      ctx.beginPath();
+      for (let i = -2; i <= 2; i++) {
+        const sx = cx + i * chw * 0.30;
+        ctx.moveTo(sx * 0.85 + cx * 0.15, cEaveY - cRoofH * 0.65);
+        ctx.lineTo(sx, cEaveY + cRoofH * 0.08);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = lw * 0.95;
+    ctx.beginPath();
+    ctx.moveTo(cx - chw * 0.38, cEaveY - cRoofH * 0.90);
+    ctx.quadraticCurveTo(cx, cEaveY - cRoofH * 1.02, cx + chw * 0.38, cEaveY - cRoofH * 0.90);
+    ctx.stroke();
+  };
+
+  drawSingle(x, baseY, w, h);
+  if (shape === 'L' && w >= 10) {
+    drawSingle(x - hw * 0.42, baseY + wallH * 0.55, w * 0.58, h * 0.68);
+  }
+  ctx.restore();
+}
+
+// Oblique Taiga Notched-Log Cabin (올라 임부 통나무 귀틀집!)
+function _cpObliqueLogCabin(ctx, x, y, w, h, P, seed = 1) {
+  const hw = w * 0.5;
+  const wallH = Math.max(2.4, h * 0.44);
+  const roofH = Math.max(3.0, h * 0.56);
+  const baseY = y + h * 0.36;
+  const eaveY = baseY - wallH;
+  const lw = Math.max(0.60, Math.min(1.2, w * 0.044));
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+
+  ctx.fillStyle = P.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.07, baseY + wallH * 0.12, hw * 0.94, Math.max(1.8, wallH * 0.4), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Horizontal stacked timber logs with crossed corner ends (귀틀 맞춤)
+  ctx.fillStyle = P.woodWash;
+  ctx.fillRect(x - hw * 0.78, eaveY, hw * 1.56, wallH);
+  ctx.strokeStyle = P.inkMid;
+  ctx.lineWidth = Math.max(0.45, lw * 0.75);
+  const logs = Math.max(3, Math.min(5, Math.round(wallH / 2.2)));
+  ctx.beginPath();
+  for (let i = 0; i <= logs; i++) {
+    const ly = eaveY + (wallH * i) / logs;
+    ctx.moveTo(x - hw * 0.88, ly);
+    ctx.lineTo(x + hw * 0.88, ly);
+  }
+  ctx.moveTo(x - hw * 0.78, eaveY); ctx.lineTo(x - hw * 0.78, baseY);
+  ctx.moveTo(x + hw * 0.78, eaveY); ctx.lineTo(x + hw * 0.78, baseY);
+  ctx.stroke();
+
+  // Steep bark/plank gable roof (너와지붕)
+  ctx.beginPath();
+  ctx.moveTo(x - hw * 1.05, eaveY + roofH * 0.10);
+  ctx.lineTo(x - hw * 0.56, eaveY - roofH);
+  ctx.lineTo(x + hw * 0.56, eaveY - roofH);
+  ctx.lineTo(x + hw * 1.05, eaveY + roofH * 0.10);
+  ctx.closePath();
+  ctx.fillStyle = P.wallFace;
+  ctx.fill();
+  ctx.strokeStyle = P.ink;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+
+  // Rising thin chimney woodsmoke wisp
+  if (w >= 11 && hash2(seed, 5, 2) > 0.42) {
+    ctx.strokeStyle = P.inkSoft;
+    ctx.lineWidth = Math.max(0.5, lw * 0.65);
+    ctx.beginPath();
+    ctx.moveTo(x + hw * 0.32, eaveY - roofH * 0.92);
+    ctx.bezierCurveTo(x + hw * 0.52, eaveY - roofH * 1.55, x + hw * 0.10, eaveY - roofH * 2.1, x + hw * 0.42, eaveY - roofH * 2.65);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Oblique 2.5D Domed Steppe Felt Yurt (사르탄 제부 게르 + 말꼬리 둑기!)
+function _cpObliqueYurt(ctx, x, y, r, P, chief = false, seed = 1) {
+  const rx = r * 1.08;
+  const wallH = Math.max(2.0, r * 0.54);
+  const domeH = Math.max(2.6, r * 0.74);
+  const baseY = y + r * 0.35;
+  const eaveY = baseY - wallH;
+  const lw = Math.max(0.58, Math.min(1.25, r * 0.10));
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+
+  // Soft shadow
+  ctx.fillStyle = P.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + r * 0.14, baseY + r * 0.10, rx * 1.02, r * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cylindrical felt wall body (oblique elevation)
+  ctx.fillStyle = P.earthWash;
+  ctx.beginPath();
+  ctx.moveTo(x - rx, eaveY);
+  ctx.lineTo(x - rx, baseY);
+  ctx.quadraticCurveTo(x, baseY + r * 0.30, x + rx, baseY);
+  ctx.lineTo(x + rx, eaveY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Conical-domed felt roof
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 1.04, eaveY + r * 0.04);
+  ctx.quadraticCurveTo(x - rx * 0.46, eaveY - domeH * 0.92, x, eaveY - domeH);
+  ctx.quadraticCurveTo(x + rx * 0.46, eaveY - domeH * 0.92, x + rx * 1.04, eaveY + r * 0.04);
+  ctx.quadraticCurveTo(x, eaveY + r * 0.24, x - rx * 1.04, eaveY + r * 0.04);
+  ctx.closePath();
+  ctx.fillStyle = chief ? P.wallStone : P.thatchWash;
+  ctx.fill();
+
+  // Hand-inked outline & woven felt bands
+  ctx.strokeStyle = P.ink;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - rx, eaveY); ctx.lineTo(x - rx, baseY);
+  ctx.quadraticCurveTo(x, baseY + r * 0.30, x + rx, baseY);
+  ctx.lineTo(x + rx, eaveY);
+  ctx.stroke();
+
+  // Doorway flap
+  ctx.fillStyle = P.inkMid;
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.20, baseY + r * 0.14);
+  ctx.lineTo(x - r * 0.20, baseY - wallH * 0.62);
+  ctx.quadraticCurveTo(x, baseY - wallH * 0.88, x + r * 0.20, baseY - wallH * 0.62);
+  ctx.lineTo(x + r * 0.20, baseY + r * 0.14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top smoke crown (토노) + wisp
+  ctx.fillStyle = P.ink;
+  ctx.beginPath();
+  ctx.ellipse(x, eaveY - domeH * 0.94, Math.max(1.0, r * 0.20), Math.max(0.6, r * 0.09), 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (chief || (r >= 6 && hash2(seed, 3, 7) > 0.55)) {
+    ctx.strokeStyle = P.inkSoft;
+    ctx.lineWidth = Math.max(0.45, lw * 0.6);
+    ctx.beginPath();
+    ctx.moveTo(x, eaveY - domeH);
+    ctx.bezierCurveTo(x + r * 0.35, eaveY - domeH * 1.6, x - r * 0.25, eaveY - domeH * 2.1, x + r * 0.25, eaveY - domeH * 2.7);
+    ctx.stroke();
+  }
+
+  // Chief's Horse-tail Standard (말꼬리 둑기)
+  if (chief && r >= 6) {
+    const px = x + rx * 1.18;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.9, lw * 1.15);
+    ctx.beginPath();
+    ctx.moveTo(px, baseY);
+    ctx.lineTo(px, eaveY - domeH * 1.45);
+    ctx.stroke();
+    // Flowing ink banner + subtle horse-tail tuft
+    ctx.fillStyle = P.inkMid;
+    ctx.beginPath();
+    ctx.moveTo(px, eaveY - domeH * 1.42);
+    ctx.quadraticCurveTo(px + r * 0.62, eaveY - domeH * 1.32, px + r * 0.98, eaveY - domeH * 1.18);
+    ctx.quadraticCurveTo(px + r * 0.52, eaveY - domeH * 1.05, px, eaveY - domeH * 1.06);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ============================================================================
+// Authentic Sumi-e Ink Trees (ZERO Green Frog-Egg Circles!)
+// ============================================================================
+
+function _cpObliqueInkTree(ctx, x, y, r, P, kind = 'pine', seed = 1) {
+  if (r < 1.3) return;
+  const lean = (hash2(seed, 1, 5) - 0.5) * 0.45;
+  const h = r * (kind === 'conifer' ? 2.45 : (kind === 'guardian' ? 2.1 : 1.95));
+  const lw = Math.max(0.55, Math.min(1.5, r * 0.14));
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+
+  // Soft ink ground shadow
+  ctx.fillStyle = P.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + r * 0.18, y + r * 0.10, r * 0.72, r * 0.28, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (kind === 'conifer') {
+    // Tall Taiga spruce / Korean fir (침엽수 — stacked downward-sweeping brush needles!)
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.65, lw * 0.92);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + lean * r * 0.5, y - h * 0.5, x + lean * r * 0.4, y - h);
+    ctx.stroke();
+
+    const tiers = r >= 5 ? 5 : 4;
+    for (let t = 0; t < tiers; t++) {
+      const f = t / tiers;
+      const ty = y - h * (0.24 + f * 0.70);
+      const tx = x + lean * r * 0.4 * f;
+      const span = r * (1.02 - f * 0.68);
+      ctx.fillStyle = t % 2 === 0 ? P.pineWash : P.pineDark;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty - h * 0.16);
+      ctx.quadraticCurveTo(tx + span * 0.55, ty, tx + span, ty + h * 0.08);
+      ctx.quadraticCurveTo(tx, ty + h * 0.03, tx - span, ty + h * 0.08);
+      ctx.quadraticCurveTo(tx - span * 0.55, ty, tx, ty - h * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = P.inkMid;
+      ctx.lineWidth = Math.max(0.42, lw * 0.55);
+      ctx.stroke();
+    }
+  } else if (kind === 'willow') {
+    // Weeping willow (수양버들 — leaning ink trunk + cascading drooping brush strands!)
+    const topX = x + lean * r * 1.1;
+    const topY = y - h * 0.74;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.75, lw * 1.05);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + lean * r * 0.8, y - h * 0.42, topX, topY);
+    ctx.stroke();
+
+    // Soft pale-olive foliage mist wash
+    _cpWashBlob(ctx, topX, topY + r * 0.10, r * 0.96, r * 0.56, P.willowWash, P, seed + 3);
+
+    // Drooping willow tendrils (먹선 수양가지)
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = Math.max(0.40, lw * 0.46);
+    const strands = r >= 5 ? 7 : 5;
+    ctx.beginPath();
+    for (let i = 0; i < strands; i++) {
+      const f = (i / Math.max(1, strands - 1)) - 0.5;
+      const sx = topX + f * r * 1.45;
+      const sy = topY - Math.abs(f) * r * 0.25;
+      const drop = r * (0.95 + hash2(seed, i, 9) * 0.55);
+      ctx.moveTo(topX, topY - r * 0.15);
+      ctx.quadraticCurveTo(sx, sy - r * 0.18, sx + lean * r * 0.25, sy + drop);
+    }
+    ctx.stroke();
+  } else {
+    // Classic East Asian Gnarled Ink Pine / Guardian Tree (산수화 소나무 · 태점!)
+    const topX = x + lean * r * 0.95;
+    const topY = y - h * 0.80;
+    const isGuard = kind === 'guardian';
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.75, lw * (isGuard ? 1.35 : 1.05));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - (isGuard ? r * 0.16 : 0), y);
+    ctx.bezierCurveTo(
+      x - lean * r * 0.55, y - h * 0.34,
+      x + lean * r * 1.15, y - h * 0.58,
+      topX, topY
+    );
+    ctx.stroke();
+
+    // Branch arms
+    const pads = isGuard ? 5 : 3;
+    for (let i = 0; i < pads; i++) {
+      const side = i === 0 ? 0 : (i % 2 === 1 ? -1 : 1);
+      const px = topX + side * r * (0.48 + hash2(seed, i, 2) * 0.36) * (isGuard ? 1.25 : 1.0);
+      const py = topY + (i === 0 ? -r * 0.15 : (0.14 + i * 0.15) * r);
+      const pw = r * (isGuard ? 0.78 : 0.62) * (0.85 + hash2(seed, i, 4) * 0.30);
+      const ph = pw * 0.40;
+
+      // Branch twig
+      if (i > 0) {
+        ctx.strokeStyle = P.inkMid;
+        ctx.lineWidth = Math.max(0.45, lw * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(x + (topX - x) * (0.65 - i * 0.08), y - h * (0.58 - i * 0.06));
+        ctx.quadraticCurveTo((x + px) * 0.5, py + ph * 0.4, px, py);
+        ctx.stroke();
+      }
+
+      // Layered flat pine-needle fan pad (소나무 솔잎 뭉치 wash)
+      ctx.fillStyle = i % 2 === 0 ? P.pineWash : P.pineDark;
+      ctx.beginPath();
+      ctx.ellipse(px, py, pw, ph, side * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Radiating brush pine-needle dashes (솔잎 태점)
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = Math.max(0.42, lw * 0.52);
+      ctx.beginPath();
+      const needles = isGuard ? 7 : 5;
+      for (let n = 0; n < needles; n++) {
+        const a = -Math.PI + (n / Math.max(1, needles - 1)) * Math.PI;
+        ctx.moveTo(px, py + ph * 0.25);
+        ctx.lineTo(px + Math.cos(a) * pw * 1.08, py + Math.sin(a) * ph * 1.25);
+      }
+      ctx.stroke();
+
+      // Subtle snow frost on upper pine pads in freeze mode
+      if (P.freeze && !P.night) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = P.snowCap;
+        ctx.lineWidth = Math.max(0.7, lw * 0.72);
+        ctx.beginPath();
+        ctx.moveTo(px - pw * 0.62, py - ph * 0.42);
+        ctx.quadraticCurveTo(px, py - ph * 0.85, px + pw * 0.62, py - ph * 0.42);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// ============================================================================
+// Hand-Brushed Oblique Stone Fortress Walls, Battlements (여장) & Mountain Junbeop
+// ============================================================================
+
+// Draw an oblique stone curtain wall with inclined masonry face & ragged battlements (여장)
+// Supports layerFilter ('all' | 'rear' | 'front') around splitY for true 2.5D Painter's depth!
+function _cpDrawObliqueWallPoly(ctx, pts, u, P, {
+  closed = true,
+  wallHeight = 0.46,
+  seed = 19,
+  battlements = true,
+  cliffSlopes = false,
+  layerFilter = 'all',
+  splitY = 0,
+} = {}) {
+  const wh = Math.max(3.0, u * wallHeight);
+  const sub = _cpSubdividePoly(pts, closed, 5);
+  const topPts = _cpJitterPts(sub, Math.min(2.2, u * 0.08), seed, closed);
+  const botPts = topPts.map(([px, py]) => [px, py + wh]);
+  const segCount = closed ? topPts.length : topPts.length - 1;
+
+  const segPass = (i) => {
+    if (layerFilter === 'all') return true;
+    const a = topPts[i];
+    const b = topPts[(i + 1) % topPts.length];
+    const midY = (a[1] + b[1]) * 0.5;
+    return layerFilter === 'rear' ? (midY <= splitY) : (midY > splitY);
+  };
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+
+  // Optional mountain-fortress cliff Junbeop strokes (피마준/부벽준) descending below the outer stone wall
+  if (cliffSlopes) {
+    ctx.strokeStyle = P.inkSoft;
+    ctx.lineWidth = Math.max(0.65, u * 0.048);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < segCount; i += 2) {
+      if (!segPass(i)) continue;
+      const [bx, by] = botPts[i];
+      const next = botPts[(i + 1) % botPts.length];
+      const tx = next[0] - bx, ty = next[1] - by;
+      const len = Math.hypot(tx, ty) || 1;
+      const nx = ty / len, ny = -tx / len;
+      const drop = u * (0.55 + hash2(i, seed, 31) * 0.72);
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(
+        bx + nx * drop * 0.55,
+        by + Math.max(0.15, ny * 0.55 + 0.45) * drop,
+        bx + nx * drop * 0.92,
+        by + Math.max(0.28, ny * 0.65 + 0.62) * drop
+      );
+    }
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < segCount; i++) {
+    if (!segPass(i)) continue;
+    const a = topPts[i];
+    const b = topPts[(i + 1) % topPts.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const segLen = Math.hypot(dx, dy);
+    if (segLen < 0.25) continue;
+
+    // For nearly vertical East/West wall segments, extrude oblique side thickness horizontally
+    // so side curtain walls & canyon gates look like solid stone ramparts rather than thin dark wires!
+    const isVert = Math.abs(dx) < Math.abs(dy) * 0.42;
+    const sideDir = dy >= 0 ? -1 : 1; // CW polygon: right side goes down (extrude inward-left), left side goes up (extrude inward-right)
+    const ox = isVert ? sideDir * wh * 0.56 : 0;
+    const oy = isVert ? wh * 0.22 : wh;
+    const aBot = [a[0] + ox, a[1] + oy];
+    const bBot = [b[0] + ox, b[1] + oy];
+
+    ctx.fillStyle = (dx > 0 || (isVert && dy > 0)) ? P.wallFace : P.wallStone;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.lineTo(bBot[0], bBot[1]);
+    ctx.lineTo(aBot[0], aBot[1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Stone masonry courses & vertical joints (성돌 결)
+    if (segLen >= 7 && u >= 5.5) {
+      ctx.strokeStyle = P.inkSoft;
+      ctx.lineWidth = Math.max(0.42, u * 0.028);
+      ctx.beginPath();
+      ctx.moveTo((a[0] + aBot[0]) * 0.5, (a[1] + aBot[1]) * 0.5);
+      ctx.lineTo((b[0] + bBot[0]) * 0.5, (b[1] + bBot[1]) * 0.5);
+      const stones = Math.max(2, Math.floor(segLen / Math.max(5.5, u * 0.34)));
+      for (let s = 1; s < stones; s++) {
+        const f = s / stones;
+        const sx = a[0] + dx * f;
+        const sy = a[1] + dy * f;
+        const stOff = (s % 2 === 0) ? 0 : 0.45;
+        ctx.moveTo(sx + ox * stOff, sy + oy * stOff);
+        ctx.lineTo(sx + ox * (stOff + 0.48), sy + oy * (stOff + 0.48));
+      }
+      ctx.stroke();
+    }
+
+    // Crisp hand-brushed upper parapet & base sill per segment
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(1.0, u * 0.068);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = Math.max(0.75, u * 0.048);
+    ctx.beginPath();
+    ctx.moveTo(aBot[0], aBot[1]); ctx.lineTo(bBot[0], bBot[1]);
+    ctx.stroke();
+
+    // Ragged East Asian merlons / battlements (여장 · 성가퀴) along horizontal/angled ramparts
+    if (battlements && u >= 4.5 && !isVert) {
+      const merlonH = Math.max(1.4, wh * 0.30);
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = Math.max(0.65, u * 0.045);
+      const count = Math.max(1, Math.floor(segLen / Math.max(4.8, u * 0.30)));
+      ctx.beginPath();
+      for (let m = 0; m < count; m++) {
+        const f0 = (m + 0.16) / count;
+        const f1 = (m + 0.66) / count;
+        const x0 = a[0] + dx * f0, y0 = a[1] + dy * f0;
+        const x1 = a[0] + dx * f1, y1 = a[1] + dy * f1;
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x0, y0 - merlonH);
+        ctx.lineTo(x1, y1 - merlonH);
+        ctx.lineTo(x1, y1);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// Draw oblique vertical sharpened-log timber palisade (목책 — authentic taiga/frontier fort!)
+function _cpDrawObliquePalisade(ctx, pts, u, P, { closed = true, seed = 41 } = {}) {
+  const sub = _cpSubdividePoly(pts, closed, 4);
+  const jPts = _cpJitterPts(sub, Math.min(2.4, u * 0.09), seed, closed);
+  const logH = Math.max(3.2, u * 0.42);
+  const segCount = closed ? jPts.length : jPts.length - 1;
+
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  ctx.lineCap = 'round';
+
+  // Soft ground shadow band
+  ctx.strokeStyle = P.shadow;
+  ctx.lineWidth = Math.max(2.2, u * 0.24);
+  ctx.beginPath();
+  jPts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px + 1, py + 1.5) : ctx.lineTo(px + 1, py + 1.5)));
+  if (closed) ctx.closePath();
+  ctx.stroke();
+
+  // Individual sharpened timber stakes along the perimeter
+  ctx.strokeStyle = P.ink;
+  ctx.lineWidth = Math.max(0.85, u * 0.056);
+  ctx.beginPath();
+  for (let i = 0; i < segCount; i++) {
+    const a = jPts[i];
+    const b = jPts[(i + 1) % jPts.length];
+    const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const stakes = Math.max(2, Math.floor(segLen / Math.max(3.0, u * 0.19)));
+    for (let s = 0; s < stakes; s++) {
+      const f = s / stakes;
+      const sx = a[0] + (b[0] - a[0]) * f;
+      const sy = a[1] + (b[1] - a[1]) * f;
+      const hVar = logH * (0.86 + hash2(i * 17 + s, seed, 2) * 0.28);
+      ctx.moveTo(sx, sy + logH * 0.18);
+      ctx.lineTo(sx + (hash2(i * 17 + s, seed, 5) - 0.5) * 0.7, sy - hVar);
+    }
+  }
+  ctx.stroke();
+
+  // Horizontal lashing rail tying the logs together
+  strokeHandInked(ctx, jPts.map(([px, py]) => [px, py - logH * 0.42]), {
+    width: Math.max(0.7, u * 0.045), color: P.woodWash, wobble: 0.35, closed, seed: seed + 11, multiply: !P.night, night: P.night,
+  });
+  ctx.restore();
+}
+
+// ============================================================================
+// Traditional Shan-Shui Mist-Base Ink Hills (훈염 원산) & Cloud Bands (운무)
+// ============================================================================
+
+function _cpDrawMistHill(ctx, rx, ry, rw, rh, u, P, seed) {
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  // Multi-humped organic ridge crest fading smoothly into Xuan paper at the base (ZERO flat triangle edge!)
+  const grad = ctx.createLinearGradient(rx, ry - rh, rx, ry + rh * 0.45);
+  grad.addColorStop(0, P.hillWash);
+  grad.addColorStop(0.55, P.hillWash.replace(/[\d.]+\)$/, '0.07)'));
+  grad.addColorStop(1, 'rgba(84,88,78,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(rx - rw, ry + rh * 0.42);
+  ctx.quadraticCurveTo(rx - rw * 0.55, ry - rh * 0.45, rx - rw * 0.18, ry - rh * 0.92);
+  ctx.quadraticCurveTo(rx + rw * 0.06, ry - rh * 0.60, rx + rw * 0.30, ry - rh * 0.76);
+  ctx.quadraticCurveTo(rx + rw * 0.68, ry - rh * 0.25, rx + rw, ry + rh * 0.42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Expressive dry-brush ridge crest stroke + subtle interior Pimajun (피마준) slope strokes
+  strokeBrushLine(ctx, [
+    [rx - rw * 0.84, ry + rh * 0.12],
+    [rx - rw * 0.44, ry - rh * 0.36],
+    [rx - rw * 0.18, ry - rh * 0.88],
+    [rx + rw * 0.08, ry - rh * 0.60],
+    [rx + rw * 0.30, ry - rh * 0.72],
+    [rx + rw * 0.82, ry + rh * 0.12],
+  ], { width: Math.max(0.8, u * 0.062), color: P.inkSoft, wobble: 0.65, taper: true, seed: seed + 3, multiply: !P.night, night: P.night });
+
+  ctx.strokeStyle = P.inkFaint;
+  ctx.lineWidth = Math.max(0.55, u * 0.036);
+  ctx.beginPath();
+  for (let s = -2; s <= 2; s++) {
+    const sx = rx + s * rw * 0.22;
+    const sy = ry - rh * (0.58 - Math.abs(s) * 0.16);
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + s * rw * 0.08, sy + rh * 0.35, sx + s * rw * 0.16, sy + rh * 0.62);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function _cpDrawScrollMistFrame(ctx, cx, cy, hw, hh, u, P, seed, { isMountain = false, isNomad = false, isPort = false } = {}) {
+  const rng = makeRng(seed + 909);
+
+  // 1. Mist-faded distant mountain ink ridges framing the settlement (ZERO flat bottoms!)
+  const ridgeCount = isMountain ? 5 : (isNomad ? 2 : 3);
+  for (let i = 0; i < ridgeCount; i++) {
+    const ang = isMountain
+      ? (i / ridgeCount) * Math.PI * 2 + 0.35
+      : (-Math.PI * 0.85 + i * Math.PI * 0.42 + (rng() - 0.5) * 0.18);
+    if (isPort && Math.sin(ang) > 0.12) continue;
+    const dist = Math.max(hw, hh) * (1.36 + rng() * 0.26);
+    const rx = cx + Math.cos(ang) * dist;
+    const ry = cy + Math.sin(ang) * dist * 0.86;
+    const rw = u * (2.8 + rng() * 2.1);
+    const rh = u * (isMountain ? (1.15 + rng() * 0.85) : (0.62 + rng() * 0.46));
+    _cpDrawMistHill(ctx, rx, ry, rw, rh, u, P, seed + i * 17);
+  }
+
+  // 2. Feathery horizontal shan-shui cloud wisps (전통 산수화 운무 띠) framing the outer edges
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  const mistBands = [
+    { x: cx - hw * 1.18, y: cy - hh * 1.05, w: hw * 1.12, h: u * 1.18 },
+    { x: cx + hw * 1.12, y: cy - hh * 0.94, w: hw * 1.08, h: u * 1.08 },
+    { x: cx - hw * 1.20, y: cy + hh * 1.08, w: hw * 1.16, h: u * 1.12 },
+    { x: cx + hw * 1.14, y: cy + hh * 1.04, w: hw * 1.12, h: u * 1.16 },
+  ];
+  for (let i = 0; i < mistBands.length; i++) {
+    const m = mistBands[i];
+    if (isPort && m.y > cy + hh * 0.45) continue;
+    const grad = ctx.createRadialGradient(m.x, m.y, m.h * 0.12, m.x, m.y, m.w * 0.84);
+    grad.addColorStop(0, P.mistCol);
+    grad.addColorStop(0.55, P.mistCol.replace(/[\d.]+\)$/, '0.22)'));
+    grad.addColorStop(1, 'rgba(243,235,218,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y, m.w * 0.86, m.h * 0.74, (i % 2 === 0 ? -0.05 : 0.05), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ============================================================================
+// Zero-Box Living District Scene Vignettes (Actual Palaces, Drill Yards, Canals!)
+// ============================================================================
+
+function _cpClassifyDistrictScene(d, layout) {
+  const k = String(d.kind || '').toLowerCase();
+  const nm = String(d.name || '');
+  if (layout.isNomad && k === 'palace') return 'nomad_chief';
+  if (nm.includes('수로') || nm.includes('둔전') || nm.includes('내천') || nm.includes('삼교')) return 'canal_dunjeon';
+  if (nm.includes('조선소') || nm.includes('부두') || nm.includes('선착장') || k === 'port') return 'wharf_shipyard';
+  if (nm.includes('염전') || k === 'saltpan') return 'saltpan';
+  if (nm.includes('갱도') || nm.includes('갱구') || k === 'mine') return 'mine_adit';
+  if (nm.includes('가마') || nm.includes('제련') || nm.includes('공방') || nm.includes('채석') || k === 'kiln' || k === 'craft') return 'craft_kiln';
+  if (nm.includes('물레방아') || k === 'watermill') return 'watermill';
+  if (nm.includes('연병장') || nm.includes('병영') || nm.includes('봉수') || nm.includes('검문') || nm.includes('옹성') || nm.includes('목책') || k === 'military' || k === 'barracks') return 'military_drill';
+  if (nm.includes('마구') || nm.includes('방목') || nm.includes('우리') || k === 'paddock') return 'paddock_stable';
+  if (nm.includes('군량') || nm.includes('창고') || nm.includes('은고') || nm.includes('곡창') || nm.includes('집하') || nm.includes('무기고') || nm.includes('건조') || nm.includes('타작') || k === 'warehouse') return 'granary_depot';
+  if (nm.includes('장시') || nm.includes('시전') || nm.includes('장터') || nm.includes('상단') || nm.includes('객주') || k === 'market') return 'market_guild';
+  if (k === 'palace' || nm.includes('관아') || nm.includes('총병부') || nm.includes('황궁') || nm.includes('도독부') || nm.includes('감찰청') || nm.includes('지휘부') || nm.includes('본영')) return 'palace_hq';
+  if (k === 'diplomacy' || nm.includes('사절관') || nm.includes('서당')) return 'courtyard_hall';
+  if (k === 'oasis' || nm.includes('샘터')) return 'oasis_spring';
+  if (k === 'plaza' || nm.includes('우물') || nm.includes('당산')) return 'village_plaza';
+  return 'open_ward';
+}
+
+// Draw authentic living architecture & landscape INSIDE a district footprint — ZERO rectangular box!
+function _cpDrawDistrictScene(ctx, d, toS, u, P, layout, place, seed) {
+  const [dx, dy] = toS(d.rx, d.ry);
+  const dw = d.rw * u;
+  const dh = d.rh * u;
+  const scene = _cpClassifyDistrictScene(d, layout);
+  const isTaiga = place.zone === 'B';
+
+  if (scene === 'nomad_chief') {
+    _cpWashBlob(ctx, dx, dy + dh * 0.05, dw * 0.48, dh * 0.42, P.earthWash, P, seed + 1);
+    return;
+  }
+
+  if (scene === 'palace_hq') {
+    // Traditional yamen / palace precinct (shifted gently north so label rests cleanly in front courtyard!)
+    _cpWashBlob(ctx, dx, dy - dh * 0.04, dw * 0.46, dh * 0.38, P.earthWash, P, seed + 2);
+    // Crisp hand-inked stone compound wall (담장) with open south gate approach (NOT a squiggly loop!)
+    const px = dw * 0.44, pyTop = dy - dh * 0.42, pyBot = dy + dh * 0.22;
+    const gap = dw * 0.16;
+    const wallSegs = [
+      [[dx - gap, pyBot], [dx - px, pyBot], [dx - px, pyTop], [dx + px, pyTop], [dx + px, pyBot], [dx + gap, pyBot]],
+    ];
+    for (const seg of wallSegs) {
+      strokeHandInked(ctx, _cpSubdividePoly(seg, false, 6), {
+        width: Math.max(0.75, u * 0.048), color: P.inkMid, wobble: 0.24, closed: false, seed: seed + 5, multiply: !P.night, night: P.night,
+      });
+    }
+    // Painter's order North -> South (compact vertical composition leaving bottom 28% clean for calligraphy!)
+    if (isTaiga) {
+      _cpObliqueLogCabin(ctx, dx, dy - dh * 0.18, dw * 0.48, dh * 0.38, P, seed + 7);
+    } else {
+      _cpObliqueTileBuilding(ctx, dx, dy - dh * 0.22, dw * 0.50, dh * 0.40, P, { doubleTier: true, darkRoof: true, plinth: true, seed: seed + 7 });
+      _cpObliqueTileBuilding(ctx, dx - dw * 0.29, dy - dh * 0.02, dw * 0.22, dh * 0.22, P, { gable: true, seed: seed + 11 });
+      _cpObliqueTileBuilding(ctx, dx + dw * 0.29, dy - dh * 0.02, dw * 0.22, dh * 0.22, P, { gable: true, seed: seed + 13 });
+    }
+    // Twin courtyard pines
+    _cpObliqueInkTree(ctx, dx - dw * 0.30, dy - dh * 0.24, Math.max(3.0, u * 0.20), P, isTaiga ? 'conifer' : 'pine', seed + 17);
+    _cpObliqueInkTree(ctx, dx + dw * 0.30, dy - dh * 0.24, Math.max(3.0, u * 0.20), P, isTaiga ? 'conifer' : 'pine', seed + 19);
+    // Front ceremonial gatehouse (삼문) cleanly above the label band
+    _cpObliqueTileBuilding(ctx, dx, dy + dh * 0.18, dw * 0.28, dh * 0.20, P, { darkRoof: true, seed: seed + 23 });
+  } else if (scene === 'courtyard_hall') {
+    _cpWashBlob(ctx, dx, dy - dh * 0.04, dw * 0.44, dh * 0.38, P.earthWash, P, seed + 3);
+    _cpObliqueCourtyard(ctx, dx, dy - dh * 0.10, dw * 0.64, dh * 0.56, P, { shape: 'U', hasTree: true, seed: seed + 9 });
+    _cpObliqueInkTree(ctx, dx + dw * 0.32, dy + dh * 0.06, Math.max(3.2, u * 0.22), P, 'willow', seed + 15);
+  } else if (scene === 'granary_depot') {
+    // Open stone-plinth granary / silver vault / salt storehouse precinct (ZERO surrounding box!)
+    _cpWashBlob(ctx, dx, dy - dh * 0.02, dw * 0.46, dh * 0.38, P.earthWash, P, seed + 4);
+    // Short stone rear retaining wall only (open front loading yard!)
+    strokeHandInked(ctx, _cpSubdividePoly([[dx - dw * 0.42, dy - dh * 0.36], [dx + dw * 0.42, dy - dh * 0.36]], false, 5), {
+      width: Math.max(0.65, u * 0.042), color: P.inkSoft, wobble: 0.25, closed: false, seed: seed + 6, multiply: !P.night, night: P.night,
+    });
+    _cpObliqueTileBuilding(ctx, dx - dw * 0.21, dy - dh * 0.18, dw * 0.36, dh * 0.34, P, { darkRoof: true, plinth: true, seed: seed + 11 });
+    _cpObliqueTileBuilding(ctx, dx + dw * 0.21, dy - dh * 0.18, dw * 0.36, dh * 0.34, P, { darkRoof: true, plinth: true, seed: seed + 15 });
+    // Stacked grain-sack / salt-bale ink dabs in the front loading yard
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = P.thatchWash;
+    ctx.strokeStyle = P.inkMid;
+    ctx.lineWidth = Math.max(0.45, u * 0.032);
+    for (let i = 0; i < 4; i++) {
+      const sx = dx - dw * 0.24 + i * dw * 0.16;
+      const sy = dy + dh * 0.10 + (i % 2) * dh * 0.05;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, Math.max(2.0, u * 0.11), Math.max(1.2, u * 0.065), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (scene === 'military_drill') {
+    // Open packed-earth drill ground (연병장): ochre earth wash, wooden command pavilion (장대),
+    // fluttering military banners, flanking barracks & wooden archery butts!
+    _cpWashBlob(ctx, dx, dy - dh * 0.02, dw * 0.48, dh * 0.40, P.earthWash, P, seed + 8);
+    // Northern command stand (장대) + flanking barracks
+    _cpObliqueTileBuilding(ctx, dx, dy - dh * 0.26, dw * 0.28, dh * 0.28, P, { darkRoof: true, plinth: true, seed: seed + 12 });
+    _cpObliqueTileBuilding(ctx, dx - dw * 0.32, dy - dh * 0.18, dw * 0.21, dh * 0.22, P, { gable: true, seed: seed + 14 });
+    _cpObliqueTileBuilding(ctx, dx + dw * 0.32, dy - dh * 0.18, dw * 0.21, dh * 0.22, P, { gable: true, seed: seed + 16 });
+
+    // Tall banner poles & wooden archery butts/stakes (군기 · 과녁 말뚝)
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    const poleH = Math.max(5.5, u * 0.42);
+    for (const fx of [-0.26, 0.26]) {
+      const bx = dx + dw * fx;
+      const by = dy + dh * 0.04;
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = Math.max(0.7, u * 0.045);
+      ctx.beginPath();
+      ctx.moveTo(bx, by); ctx.lineTo(bx, by - poleH);
+      ctx.stroke();
+      ctx.fillStyle = P.inkMid;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - poleH);
+      ctx.lineTo(bx + poleH * 0.56, by - poleH * 0.80);
+      ctx.lineTo(bx, by - poleH * 0.60);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Delicate vertical wooden training butts (과녁판) along earth yard
+    ctx.strokeStyle = P.inkMid;
+    ctx.fillStyle = P.woodWash;
+    ctx.lineWidth = Math.max(0.5, u * 0.032);
+    const bh = Math.max(2.6, u * 0.16), bw = Math.max(1.8, u * 0.11);
+    for (let t = -2; t <= 2; t++) {
+      const tx = dx + t * dw * 0.13;
+      const ty = dy + dh * 0.16;
+      ctx.fillRect(tx - bw * 0.5, ty - bh, bw, bh * 0.72);
+      ctx.strokeRect(tx - bw * 0.5, ty - bh, bw, bh * 0.72);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty - bh * 0.28); ctx.lineTo(tx, ty + bh * 0.18);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (scene === 'market_guild') {
+    // Bustling merchant guild & market square: 객주 halls + rows of pitched cloth awnings (차일)
+    _cpWashBlob(ctx, dx, dy - dh * 0.02, dw * 0.48, dh * 0.40, P.earthWash, P, seed + 10);
+    _cpObliqueTileBuilding(ctx, dx - dw * 0.22, dy - dh * 0.25, dw * 0.34, dh * 0.28, P, { seed: seed + 18 });
+    _cpObliqueTileBuilding(ctx, dx + dw * 0.22, dy - dh * 0.25, dw * 0.34, dh * 0.28, P, { seed: seed + 22 });
+
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    const cols = Math.max(3, Math.min(6, Math.round(dw / Math.max(12, u * 0.68))));
+    for (let r = 0; r < 2; r++) {
+      const sy = dy + dh * (-0.06 + r * 0.18);
+      for (let c = 0; c < cols; c++) {
+        const sx = dx - dw * 0.36 + (dw * 0.72 * (c + 0.5)) / cols;
+        const sw = (dw * 0.58) / cols;
+        const sh = Math.max(3.2, u * 0.19);
+        ctx.strokeStyle = P.inkSoft;
+        ctx.lineWidth = Math.max(0.45, u * 0.03);
+        ctx.beginPath();
+        ctx.moveTo(sx - sw * 0.42, sy); ctx.lineTo(sx - sw * 0.42, sy + sh * 0.65);
+        ctx.moveTo(sx + sw * 0.42, sy); ctx.lineTo(sx + sw * 0.42, sy + sh * 0.65);
+        ctx.stroke();
+        ctx.fillStyle = (c + r) % 2 === 0 ? P.thatchWash : P.wallStone;
+        ctx.strokeStyle = P.ink;
+        ctx.lineWidth = Math.max(0.55, u * 0.036);
+        ctx.beginPath();
+        ctx.moveTo(sx - sw * 0.52, sy + sh * 0.12);
+        ctx.lineTo(sx - sw * 0.38, sy - sh * 0.52);
+        ctx.lineTo(sx + sw * 0.38, sy - sh * 0.52);
+        ctx.lineTo(sx + sw * 0.52, sy + sh * 0.12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  } else if (scene === 'canal_dunjeon') {
+    // Living irrigation canal & terraced rice ridges (둔전 수로 / 내천 나루)!
+    const streamPts = [
+      [dx - dw * 0.52, dy - dh * 0.34],
+      [dx - dw * 0.16, dy - dh * 0.06],
+      [dx + dw * 0.18, dy + dh * 0.10],
+      [dx + dw * 0.52, dy + dh * 0.32],
+    ];
+    _cpWatercolorStream(ctx, streamPts, Math.max(4.5, u * 0.42), P, { seed: seed + 31 });
+
+    // Curved hand-inked dunjeon paddy terraces flanking the canal (논이랑)
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = P.farmWash;
+    ctx.strokeStyle = P.inkSoft;
+    ctx.lineWidth = Math.max(0.45, u * 0.03);
+    for (const [fx, fy] of [[-0.26, 0.18], [0.24, -0.18]]) {
+      const cx0 = dx + dw * fx, cy0 = dy + dh * fy;
+      const rw = dw * 0.34, rh = dh * 0.24;
+      ctx.beginPath();
+      ctx.moveTo(cx0 - rw * 0.5, cy0 - rh * 0.4);
+      ctx.quadraticCurveTo(cx0, cy0 - rh * 0.6, cx0 + rw * 0.5, cy0 - rh * 0.35);
+      ctx.lineTo(cx0 + rw * 0.48, cy0 + rh * 0.42);
+      ctx.quadraticCurveTo(cx0, cy0 + rh * 0.25, cx0 - rw * 0.48, cy0 + rh * 0.40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx0 - rw * 0.45, cy0); ctx.quadraticCurveTo(cx0, cy0 - rh * 0.15, cx0 + rw * 0.45, cy0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Small arched wooden footbridge over the irrigation channel + field hut
+    const bx = dx, by = dy + dh * 0.02;
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.9, u * 0.065);
+    ctx.beginPath();
+    ctx.moveTo(bx - u * 0.26, by + u * 0.18);
+    ctx.quadraticCurveTo(bx, by - u * 0.16, bx + u * 0.26, by - u * 0.18);
+    ctx.stroke();
+    ctx.restore();
+    _cpObliqueThatchHouse(ctx, dx - dw * 0.28, dy - dh * 0.22, Math.max(9, u * 0.62), Math.max(7, u * 0.46), P, { seed: seed + 37 });
+    _cpObliqueInkTree(ctx, dx + dw * 0.32, dy + dh * 0.16, Math.max(3.4, u * 0.24), P, 'willow', seed + 39);
+  } else if (scene === 'wharf_shipyard') {
+    // Stone riverfront embankment, wooden jetties & moored hull silhouettes
+    strokeHandInked(ctx, [
+      [dx - dw * 0.48, dy - dh * 0.10],
+      [dx, dy - dh * 0.04],
+      [dx + dw * 0.48, dy - dh * 0.12],
+    ], { width: Math.max(1.4, u * 0.10), color: P.ink, wobble: 0.45, seed: seed + 41, multiply: !P.night, night: P.night });
+    _cpObliqueTileBuilding(ctx, dx - dw * 0.24, dy - dh * 0.28, dw * 0.32, dh * 0.30, P, { gable: true, seed: seed + 43 });
+    _cpObliqueTileBuilding(ctx, dx + dw * 0.24, dy - dh * 0.28, dw * 0.30, dh * 0.28, P, { gable: true, seed: seed + 47 });
+    // Timber jetties extending into water
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = P.woodWash;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.65, u * 0.045);
+    for (const jx of [-0.26, 0.24]) {
+      const px = dx + dw * jx;
+      ctx.fillRect(px - u * 0.14, dy - dh * 0.06, u * 0.28, dh * 0.42);
+      ctx.strokeRect(px - u * 0.14, dy - dh * 0.06, u * 0.28, dh * 0.42);
+    }
+    ctx.restore();
+  } else if (scene === 'paddock_stable') {
+    _cpWashBlob(ctx, dx, dy + dh * 0.05, dw * 0.46, dh * 0.40, P.earthWash, P, seed + 51);
+    const fencePts = [
+      [dx - dw * 0.42, dy - dh * 0.32], [dx + dw * 0.42, dy - dh * 0.32],
+      [dx + dw * 0.42, dy + dh * 0.34], [dx - dw * 0.42, dy + dh * 0.34],
+    ];
+    strokeHandInked(ctx, _cpSubdividePoly(fencePts, true, 3), {
+      width: Math.max(0.75, u * 0.05), color: P.inkMid, wobble: 0.55, closed: true, seed: seed + 53, multiply: !P.night, night: P.night,
+    });
+    _cpObliqueTileBuilding(ctx, dx, dy - dh * 0.24, dw * 0.62, dh * 0.28, P, { gable: true, seed: seed + 55 });
+    // Grazing horses ink dabs
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = P.inkMid;
+    const rng = makeRng(seed + 59);
+    for (let i = 0; i < 6; i++) {
+      const hx = dx + (rng() - 0.5) * dw * 0.56;
+      const hy = dy + dh * (0.04 + rng() * 0.22);
+      ctx.beginPath();
+      ctx.ellipse(hx, hy, Math.max(1.2, u * 0.085), Math.max(0.65, u * 0.045), (rng() - 0.5) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (scene === 'craft_kiln' || scene === 'mine_adit') {
+    _cpWashBlob(ctx, dx, dy, dw * 0.44, dh * 0.40, P.earthWash, P, seed + 61);
+    if (scene === 'mine_adit') {
+      // Rocky cliff brow & timber-framed mine adit portal
+      strokeBrushLine(ctx, [
+        [dx - dw * 0.46, dy - dh * 0.14],
+        [dx - dw * 0.12, dy - dh * 0.38],
+        [dx + dw * 0.22, dy - dh * 0.32],
+        [dx + dw * 0.48, dy - dh * 0.10],
+      ], { width: Math.max(1.4, u * 0.11), color: P.ink, wobble: 0.75, taper: true, seed: seed + 63, multiply: !P.night, night: P.night });
+      ctx.save();
+      if (!P.night) ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = P.ink;
+      ctx.beginPath();
+      ctx.arc(dx, dy - dh * 0.06, Math.max(3.4, u * 0.26), Math.PI, 0);
+      ctx.lineTo(dx + Math.max(3.4, u * 0.26), dy + dh * 0.08);
+      ctx.lineTo(dx - Math.max(3.4, u * 0.26), dy + dh * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // Climbing kiln dome (등요) / forge pavilion with curling ink smoke wisps
+      _cpObliqueTileBuilding(ctx, dx - dw * 0.16, dy - dh * 0.08, dw * 0.38, dh * 0.34, P, { gable: true, darkRoof: true, seed: seed + 67 });
+      ctx.save();
+      if (!P.night) ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = P.wallFace;
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = Math.max(0.75, u * 0.05);
+      ctx.beginPath();
+      ctx.ellipse(dx + dw * 0.20, dy - dh * 0.06, dw * 0.18, dh * 0.16, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Rising delicate smoke curls
+      ctx.strokeStyle = P.inkSoft;
+      ctx.lineWidth = Math.max(0.6, u * 0.045);
+      for (const ox of [-0.14, 0.22]) {
+        const sx = dx + dw * ox;
+        const sy = dy - dh * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.bezierCurveTo(sx + u * 0.25, sy - u * 0.36, sx - u * 0.15, sy - u * 0.62, sx + u * 0.28, sy - u * 0.92);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  } else if (scene === 'watermill') {
+    _cpObliqueThatchHouse(ctx, dx - dw * 0.10, dy - dh * 0.06, dw * 0.44, dh * 0.38, P, { seed: seed + 71 });
+    // Rotating timber waterwheel beside the hut
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    const wr = Math.max(3.5, u * 0.30);
+    const wx = dx + dw * 0.22, wy = dy + dh * 0.04;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.85, u * 0.06);
+    ctx.beginPath();
+    ctx.arc(wx, wy, wr, 0, Math.PI * 2);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + Math.cos(a) * wr * 1.15, wy + Math.sin(a) * wr * 1.15);
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (scene === 'saltpan') {
+    // Hand-inked terraced sea-salt evaporation pans (천일염전)
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    const cols = 4, rows = 3;
+    const cellW = (dw * 0.82) / cols, cellH = (dh * 0.66) / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const px = dx - dw * 0.41 + c * cellW;
+        const py = dy - dh * 0.33 + r * cellH;
+        ctx.fillStyle = (r + c) % 2 === 0 ? P.waterWash : P.earthWash;
+        ctx.fillRect(px + 1, py + 1, cellW - 2, cellH - 2);
+        ctx.strokeStyle = P.inkSoft;
+        ctx.lineWidth = Math.max(0.45, u * 0.032);
+        ctx.strokeRect(px + 1, py + 1, cellW - 2, cellH - 2);
+      }
+    }
+    ctx.restore();
+  } else if (scene === 'oasis_spring') {
+    _cpWashBlob(ctx, dx, dy - dh * 0.04, dw * 0.36, dh * 0.28, P.waterWash, P, seed + 77);
+    _cpObliqueInkTree(ctx, dx - dw * 0.24, dy - dh * 0.14, Math.max(3.4, u * 0.26), P, 'willow', seed + 79);
+  } else if (scene === 'village_plaza') {
+    _cpWashBlob(ctx, dx, dy, dw * 0.40, dh * 0.34, P.earthWash, P, seed + 81);
+    _cpObliqueInkTree(ctx, dx - dw * 0.14, dy - dh * 0.06, Math.max(4.5, u * 0.34), P, 'guardian', seed + 83);
+    // Stone village well
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    const wr = Math.max(2.2, u * 0.14);
+    ctx.fillStyle = P.waterWash;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.75, u * 0.05);
+    ctx.beginPath();
+    ctx.ellipse(dx + dw * 0.18, dy + dh * 0.06, wr, wr * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ============================================================================
+// Deterministic Architectural & Perimeter Layout Synthesizer
+// ============================================================================
+
+function _cpMakePerimeterPoly(arch, halfW, halfH, rng) {
+  if (arch === 'mountain') {
+    // Generous organic ridge-hugging mountain fortress (비정형 포곡식 석성 — encloses all districts!)
+    const pts = [];
+    const N = 12;
+    for (let i = 0; i < N; i++) {
+      const a = -Math.PI * 0.5 + (i / N) * Math.PI * 2;
+      const lobe = 0.98 + 0.14 * Math.sin(a * 3 + 0.5) + (rng() - 0.5) * 0.10;
+      pts.push([Math.cos(a) * halfW * lobe, Math.sin(a) * halfH * lobe]);
+    }
+    return pts;
+  }
+  if (arch === 'riverfort') {
+    // Semicircular / bow-shaped river-cliff fortress opening onto south quay!
+    const pts = [];
+    const arcN = 8;
+    for (let i = 0; i <= arcN; i++) {
+      const a = Math.PI + (i / arcN) * Math.PI; // West -> North -> East
+      const rMod = 1.04 + (rng() - 0.5) * 0.06;
+      pts.push([Math.cos(a) * halfW * rMod, Math.sin(a) * halfH * rMod + halfH * 0.28]);
+    }
+    pts.push([halfW * 1.02, halfH * 0.44]);
+    pts.push([-halfW * 1.02, halfH * 0.44]);
+    return pts;
+  }
+  // Gently hand-organicized classic East Asian walled rectangle (never rigid CAD!)
+  const w = halfW, h = halfH;
+  const k = 0.036;
+  return [
+    [-w * (1 + (rng() - 0.5) * k), -h * (1 + (rng() - 0.5) * k)],
+    [0, -h * (1.012 + (rng() - 0.5) * k)],
+    [w * (1 + (rng() - 0.5) * k), -h * (1 + (rng() - 0.5) * k)],
+    [w * (1.010 + (rng() - 0.5) * k), 0],
+    [w * (1 + (rng() - 0.5) * k), h * (1 + (rng() - 0.5) * k)],
+    [0, h * (1.012 + (rng() - 0.5) * k)],
+    [-w * (1 + (rng() - 0.5) * k), h * (1 + (rng() - 0.5) * k)],
+    [-w * (1.010 + (rng() - 0.5) * k), 0],
+  ];
+}
+
+function _cpPointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1];
+    const xj = poly[j][0], yj = poly[j][1];
+    const inter = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-9) + xi);
+    if (inter) inside = !inside;
+  }
+  return inside;
+}
 
 function _cpGetLayout(place) {
   const arch = resolveSettlementArchetype(place);
   const districts = getEffectiveDistricts(place);
   const seed = _cpSeed(place);
-  const cacheKey = `${place.id}_${arch}_${seed}_${districts.length}_${place.angle ?? 'n'}`;
+  const cacheKey = `v6b_${place.id}_${arch}_${seed}_${districts.length}_${place.angle ?? 'n'}`;
   if (_CP_LAYOUT_CACHE.has(cacheKey)) return _CP_LAYOUT_CACHE.get(cacheKey);
 
   const rng = makeRng(seed);
   const name = String(place.name || '');
+  const kind = String(place.kindLabel || '');
+  const txt = `${name} ${kind}`;
+  const isTaiga = place.zone === 'B';
 
   const isWalled = ['capital', 'garrison', 'citadel', 'riverfort', 'mountain', 'fort_post'].includes(arch)
-    || (arch === 'town' && (name.includes('현성') || name.includes('읍')));
+    || (arch === 'town' && (txt.includes('현성') || txt.includes('읍')));
   const isGate = arch === 'gate';
   const isPalisade = ['market', 'mine', 'dunjeon'].includes(arch)
     || (arch === 'town' && !isWalled)
-    || (arch === 'fort_post' && name.includes('목책'))
-    || (arch === 'relay' && name.includes('목책'));
+    || (arch === 'fort_post' && txt.includes('목책'))
+    || (arch === 'relay' && txt.includes('목책'));
   const isBridge = arch === 'bridge_stone' || arch === 'bridge_wood';
   const isPass = arch === 'pass';
   const isNomad = arch === 'nomad';
@@ -385,7 +1923,9 @@ function _cpGetLayout(place) {
   let halfW = 5.2, halfH = 4.5;
   if (arch === 'capital') { halfW = 6.9; halfH = 6.4; }
   else if (arch === 'garrison' || arch === 'confluence') { halfW = 6.0; halfH = 5.4; }
-  else if (isGate) { halfW = 5.6; halfH = 6.0; }
+  else if (arch === 'mountain') { halfW = 5.9; halfH = 5.1; }
+  else if (arch === 'riverfort') { halfW = 5.8; halfH = 4.9; }
+  else if (isGate) { halfW = 5.8; halfH = 6.0; }
   else if (arch === 'town' || arch === 'market') { halfW = 5.2; halfH = 4.6; }
   else if (isRelay) { halfW = 5.2; halfH = 4.2; }
   else if (arch === 'dunjeon') { halfW = 5.0; halfH = 4.4; }
@@ -395,10 +1935,13 @@ function _cpGetLayout(place) {
   else if (isPass) { halfW = 5.0; halfH = 4.6; }
   else if (isVillage) { halfW = 4.9; halfH = 4.2; }
 
-  // Residential ward districts ('ward') ALLOW authentic houses right inside them so village alleys teem with life!
-  const overlapsSolidDistrict = (x, y, w, h, pad = 0.22) => {
+  const wallPoly = (isWalled || isPalisade) ? _cpMakePerimeterPoly(arch, halfW, halfH, rng) : null;
+
+  // Keep ambient houses out of bespoke landmark vignettes (so palaces/drill yards/canals breathe!)
+  const overlapsBespokeDistrict = (x, y, w, h, pad = 0.24) => {
     for (const d of districts) {
-      if (d.kind === 'ward' && String(d.id || '').startsWith('auto_')) continue;
+      const sc = _cpClassifyDistrictScene(d, { isNomad });
+      if (sc === 'open_ward') continue;
       if (Math.abs(x - d.rx) < (w + d.rw) * 0.5 + pad && Math.abs(y - d.ry) < (h + d.rh) * 0.5 + pad) {
         return true;
       }
@@ -411,235 +1954,168 @@ function _cpGetLayout(place) {
   const farms = [];
   const trees = [];
   const boats = [];
-  const props = [];
 
   // --- 1. Populate Buildings / Yurts ---
   if (isNomad) {
-    // Bustling circular clan rings of 34-42 felt yurts (게르) around the chief's grand ordo!
     yurts.push({ x: 0, y: -1.05, r: 0.72, chief: true, seed: seed + 1 });
-    const ringCounts = [9, 16, 20];
-    const ringRadii = [1.75, 2.95, 4.15];
+    const ringCounts = [8, 14, 18];
+    const ringRadii = [1.82, 3.05, 4.25];
     for (let ri = 0; ri < ringCounts.length; ri++) {
-      const cnt = ringCounts[ri];
-      const baseR = ringRadii[ri];
-      for (let i = 0; i < cnt; i++) {
-        const ang = (i / cnt) * Math.PI * 2 + (rng() - 0.5) * 0.24 + ri * 0.35;
-        const rad = baseR + (rng() - 0.5) * 0.42;
+      for (let i = 0; i < ringCounts[ri]; i++) {
+        const ang = (i / ringCounts[ri]) * Math.PI * 2 + (rng() - 0.5) * 0.26 + ri * 0.35;
+        const rad = ringRadii[ri] + (rng() - 0.5) * 0.40;
         const x = Math.cos(ang) * rad;
-        const y = Math.sin(ang) * rad * 0.88;
-        if (overlapsSolidDistrict(x, y, 0.65, 0.65, 0.12)) continue;
-        if (rng() < 0.14) continue;
-        yurts.push({ x, y, r: 0.28 + rng() * 0.17, chief: false, seed: seed + ri * 40 + i });
+        const y = Math.sin(ang) * rad * 0.86;
+        if (overlapsBespokeDistrict(x, y, 0.65, 0.65, 0.14)) continue;
+        if (rng() < 0.16) continue;
+        yurts.push({ x, y, r: 0.30 + rng() * 0.18, chief: false, seed: seed + ri * 40 + i });
       }
     }
-    props.push({ type: 'paddock', x: -2.45, y: 1.25, w: 2.35, h: 1.5, rot: -0.10, hasStable: false, seed: seed + 71 });
-    if (name.includes('오아시스') || name.includes('우물') || name.includes('건천')) {
-      props.push({ type: 'oasis_pool', x: 2.45, y: 0.72, rx: 1.05, ry: 0.68, seed: seed + 88 });
-    } else {
-      props.push({ type: 'stalls', x: 2.45, y: 0.72, w: 1.9, h: 1.1, rows: 2, seed: seed + 89 });
-    }
   } else if (isBridge) {
-    // Bustling bridgehead cottages, taverns & waiting cart yards on BOTH riverbanks!
-    const bankXs = [-4.6, -3.9, -3.2, -2.55, 2.55, 3.25, 3.95, 4.65];
+    const bankXs = [-4.5, -3.7, -2.85, 2.85, 3.7, 4.5];
     for (const bx of bankXs) {
-      for (let gy = -2.85; gy <= 2.85; gy += 0.66) {
-        if (Math.abs(gy) < 0.64) continue;
-        const x = bx + (rng() - 0.5) * 0.28;
-        const y = gy + (rng() - 0.5) * 0.24;
-        if (overlapsSolidDistrict(x, y, 0.50, 0.40, 0.14)) continue;
-        if (rng() < 0.30) continue;
-        const thatched = rng() < 0.62;
+      for (let gy = -2.75; gy <= 2.75; gy += 0.74) {
+        if (Math.abs(gy) < 0.72) continue;
+        const x = bx + (rng() - 0.5) * 0.32;
+        const y = gy + (rng() - 0.5) * 0.28;
+        if (overlapsBespokeDistrict(x, y, 0.56, 0.44, 0.14)) continue;
+        if (rng() < 0.32) continue;
         houses.push({
-          x, y,
-          w: 0.44 + rng() * 0.26,
-          h: 0.28 + rng() * 0.16,
-          rot: (rng() - 0.5) * 0.22,
-          thatched,
-          shape: (!thatched && rng() < 0.38) ? 'L' : (thatched && rng() < 0.32 ? 'L' : 'rect'),
-          yard: thatched && rng() < 0.50,
+          x, y, w: 0.52 + rng() * 0.26, h: 0.38 + rng() * 0.18,
+          style: isTaiga ? 'log' : (rng() < 0.62 ? 'thatch' : 'tile'),
+          shape: rng() < 0.32 ? 'L' : 'rect',
+          yard: rng() < 0.42,
           seed: seed + houses.length * 13,
         });
       }
     }
     for (let i = 0; i < 4; i++) {
       boats.push({
-        x: (rng() - 0.5) * 0.95,
-        y: (i < 2 ? -1.85 - i * 0.78 : 1.85 + (i - 2) * 0.78),
-        ang: Math.PI * 0.5 + (rng() - 0.5) * 0.20,
+        x: (rng() - 0.5) * 0.90,
+        y: (i < 2 ? -1.85 - i * 0.76 : 1.85 + (i - 2) * 0.76),
+        ang: Math.PI * 0.5 + (rng() - 0.5) * 0.18,
         len: 0.72 + rng() * 0.24,
       });
     }
   } else if (isPass) {
-    props.push({ type: 'beacon', x: -2.25, y: -1.65, r: 0.58, seed: seed + 12 });
-    props.push({ type: 'cairn', x: 1.38, y: 0.85, r: 0.40, seed: seed + 19 });
     const spots = [
-      [2.15, 1.45], [2.85, 1.85], [1.75, 2.20], [2.55, 2.45],
-      [1.95, 0.85], [-1.75, -2.35], [-2.85, -1.05], [-2.45, -2.55], [2.75, 0.95],
+      [2.15, 1.45], [2.95, 1.85], [1.75, 2.25], [2.60, 2.50],
+      [-1.90, -2.35], [-2.85, -1.10], [2.80, 0.95],
     ];
     for (let i = 0; i < spots.length; i++) {
       const [sx, sy] = spots[i];
-      if (overlapsSolidDistrict(sx, sy, 0.48, 0.36, 0.10)) continue;
+      if (overlapsBespokeDistrict(sx, sy, 0.54, 0.42, 0.12)) continue;
       houses.push({
-        x: sx, y: sy,
-        w: 0.48 + rng() * 0.26, h: 0.32 + rng() * 0.16,
-        rot: (rng() - 0.5) * 0.32,
-        thatched: i !== 5 && i !== 6,
-        shape: i === 0 || i === 5 ? 'L' : 'rect',
+        x: sx, y: sy, w: 0.54 + rng() * 0.24, h: 0.40 + rng() * 0.18,
+        style: isTaiga ? 'log' : (i >= 4 ? 'tile' : 'thatch'),
+        shape: i === 0 ? 'L' : 'rect',
         yard: i < 4,
         seed: seed + i * 29,
       });
     }
   } else {
     const denseUrban = ['capital', 'garrison', 'citadel', 'riverfort', 'confluence', 'town', 'market'].includes(arch);
-    const cell = denseUrban ? 0.56 : (isRelay || arch === 'dunjeon' || isPort ? 0.58 : 0.62);
-    const targetCount = arch === 'capital' ? 285
-      : (arch === 'garrison' || arch === 'confluence' ? 195
-      : (arch === 'town' || arch === 'market' ? 130
-      : (isRelay || isPort || arch === 'dunjeon' ? 88 : 68)));
+    const cell = denseUrban ? 0.72 : (isRelay || arch === 'dunjeon' || isPort ? 0.76 : 0.80);
+    const targetCount = arch === 'capital' ? 165
+      : (arch === 'garrison' || arch === 'confluence' ? 115
+      : (arch === 'town' || arch === 'market' ? 84
+      : (isRelay || isPort || arch === 'dunjeon' ? 62 : 48)));
 
-    const thatchProb = arch === 'capital' ? 0.08
-      : (arch === 'garrison' || arch === 'citadel' || arch === 'riverfort' ? 0.18
-      : (arch === 'town' || arch === 'confluence' ? 0.40
-      : (isRelay || isPort || arch === 'market' ? 0.54
-      : (arch === 'dunjeon' ? 0.66 : 0.82))));
+    const thatchProb = isTaiga ? 0.0
+      : (arch === 'capital' ? 0.10
+      : (arch === 'garrison' || arch === 'citadel' || arch === 'riverfort' ? 0.20
+      : (arch === 'town' || arch === 'confluence' ? 0.38
+      : (isRelay || isPort || arch === 'market' ? 0.52
+      : (arch === 'dunjeon' ? 0.65 : 0.82)))));
 
-    for (let gx = -halfW + 0.52; gx <= halfW - 0.52; gx += cell) {
-      for (let gy = -halfH + 0.52; gy <= halfH - 0.52; gy += cell) {
+    for (let gx = -halfW + 0.68; gx <= halfW - 0.68; gx += cell) {
+      for (let gy = -halfH + 0.68; gy <= halfH - 0.68; gy += cell) {
         if (houses.length >= targetCount) break;
-        const jit = denseUrban ? 0.20 : 0.28;
+        const jit = denseUrban ? 0.24 : 0.32;
         const x = gx + (rng() - 0.5) * jit;
         const y = gy + (rng() - 0.5) * jit;
 
         if (isRelay) {
-          if (Math.abs(y) < 0.58) continue; // Wide imperial post road
-          if (Math.abs(x) < 0.36 && Math.abs(y) < 2.2) continue;
-        } else if (isPort) {
-          if (y > 1.38) continue; // Stone quay & waterfront channel
-          if (Math.abs(x) < 0.38) continue;
+          if (Math.abs(y) < 0.68) continue;
+          if (Math.abs(x) < 0.42 && Math.abs(y) < 2.1) continue;
+        } else if (isPort || arch === 'riverfort') {
+          if (y > (arch === 'riverfort' ? 1.55 : 1.32)) continue;
+          if (Math.abs(x) < 0.44) continue;
         } else if (arch === 'village_watermill') {
           const dBrook = Math.abs(y - (-0.36 * x + 0.22 + Math.sin(x * 0.48) * 0.22));
-          if (dBrook < 0.60) continue;
-          if (Math.hypot(x + 0.7, y + 0.45) < 1.05) continue;
+          if (dBrook < 0.66) continue;
         } else if (isVillage) {
           const dLane = Math.abs(y - Math.sin(x * 0.55) * 0.45);
-          if (dLane < 0.42) continue;
-          if (Math.hypot(x + 0.35, y + 0.45) < 1.02) continue;
+          if (dLane < 0.48) continue;
         } else {
-          if (Math.abs(x) < 0.40 || Math.abs(y) < 0.40) continue;
-          if (arch === 'capital' && Math.abs(x - 2.35) < 0.64) continue;
-          if (isGate && Math.abs(x) < 1.15) continue;
+          if (Math.abs(x) < 0.48 || Math.abs(y) < 0.48) continue;
+          if (arch === 'capital' && Math.abs(x - 2.35) < 0.72) continue;
+          if (isGate && (Math.abs(x) < 1.55 || Math.abs(y) > 3.65)) continue;
         }
 
-        const rn = Math.hypot(x / halfW, y / halfH);
-        if (isWalled && (Math.abs(x) > halfW - 0.48 || Math.abs(y) > halfH - 0.48)) continue;
-        if (isPalisade && (Math.abs(x) > halfW - 0.44 || Math.abs(y) > halfH - 0.44)) continue;
-        if (!isWalled && !isPalisade && rn > 0.94 + rng() * 0.14) continue;
-        if ((arch === 'mountain' || arch === 'citadel' || arch === 'fort_post') && rn > 0.92) continue;
-        if (overlapsSolidDistrict(x, y, 0.50, 0.40, 0.18)) continue;
+        if (wallPoly) {
+          if (!_cpPointInPoly(x * 1.12, y * 1.12, wallPoly)) continue;
+        } else {
+          const rn = Math.hypot(x / halfW, y / halfH);
+          if (rn > 0.94 + rng() * 0.12) continue;
+        }
+        if (overlapsBespokeDistrict(x, y, 0.58, 0.48, 0.20)) continue;
+        if (rng() < (denseUrban ? 0.20 : 0.28)) continue;
 
-        const skipProb = denseUrban ? 0.16 : (isVillage ? 0.26 : 0.20);
-        if (rng() < skipProb) continue;
+        const style = isTaiga
+          ? (rng() < 0.78 ? 'log' : 'tile')
+          : (rng() < thatchProb ? 'thatch' : 'tile');
 
-        const thatched = rng() < thatchProb;
-        const horizontal = rng() < 0.58;
-        const scaleBoost = isVillage || isRelay ? 1.10 : 1.0;
-        const w = (horizontal ? (0.36 + rng() * 0.28) : (0.24 + rng() * 0.16)) * scaleBoost;
-        const h = (horizontal ? (0.24 + rng() * 0.16) : (0.36 + rng() * 0.28)) * scaleBoost;
-
+        const w = (0.48 + rng() * 0.36) * (isVillage || isRelay ? 1.08 : 1.0);
+        const h = (0.36 + rng() * 0.24) * (isVillage || isRelay ? 1.08 : 1.0);
         let shape = 'rect';
-        if (!thatched) {
+        if (style === 'tile') {
           const rSh = rng();
-          if (rSh < (arch === 'capital' ? 0.34 : 0.22)) shape = 'courtyard';
-          else if (rSh < 0.46) shape = 'U';
-          else if (rSh < 0.66) shape = 'L';
-        } else if (rng() < 0.38) {
+          if (rSh < (arch === 'capital' ? 0.28 : 0.18)) shape = 'courtyard';
+          else if (rSh < 0.42) shape = 'U';
+          else if (rSh < 0.60) shape = 'L';
+        } else if (style === 'thatch' && rng() < 0.32) {
           shape = 'L';
         }
 
-        const rot = (isWalled || isPalisade || isRelay)
-          ? (rng() - 0.5) * 0.08
-          : (rng() - 0.5) * 0.36;
-
         houses.push({
-          x, y, w, h, rot, thatched, shape,
-          yard: thatched && rng() < 0.55,
-          hasTree: !thatched && shape === 'courtyard' && rng() < 0.5,
+          x, y, w, h, style, shape,
+          yard: style === 'thatch' && rng() < 0.48,
+          hasTree: style === 'tile' && shape === 'courtyard' && rng() < 0.55,
           seed: seed + houses.length * 17,
         });
       }
     }
-
-    // --- 2. Contextual Special Architectural Props ---
-    if (isRelay) {
-      props.push({ type: 'paddock', x: 2.48, y: -1.72, w: 2.45, h: 1.72, rot: 0, hasStable: true, seed: seed + 101 });
-      props.push({ type: 'well', x: -0.58, y: 0.56, r: 0.24, seed: seed + 102 });
-      props.push({ type: 'guardian_tree', x: -0.96, y: 0.42, r: 0.48, seed: seed + 103 });
-      props.push({ type: 'stalls', x: 1.05, y: 0.92, w: 2.2, h: 0.52, rows: 1, seed: seed + 104 });
-    } else if (arch === 'town') {
-      props.push({ type: 'stalls', x: 2.35, y: 1.35, w: 2.05, h: 1.15, rows: 2, seed: seed + 111 });
-      props.push({ type: 'well', x: -0.75, y: 0.72, r: 0.24, seed: seed + 112 });
-      props.push({ type: 'guardian_tree', x: -1.12, y: 0.78, r: 0.48, seed: seed + 113 });
-      if (name.includes('도기')) {
-        props.push({ type: 'kiln', x: -2.55, y: 0.35, w: 1.85, h: 1.05, seed: seed + 114 });
-      }
-    } else if (arch === 'village_watermill') {
-      props.push({ type: 'watermill', x: 1.95, y: -1.0, r: 0.65, seed: seed + 121 });
-      props.push({ type: 'guardian_tree', x: -0.85, y: -0.52, r: 0.58, seed: seed + 122 });
-      props.push({ type: 'well', x: -0.35, y: -0.32, r: 0.25, seed: seed + 123 });
-    } else if (arch === 'village_kiln') {
-      props.push({ type: 'kiln', x: -1.85, y: -1.55, w: 2.3, h: 1.2, seed: seed + 131 });
-      props.push({ type: 'well', x: 0.52, y: 0.52, r: 0.24, seed: seed + 132 });
-      props.push({ type: 'guardian_tree', x: 0.94, y: 0.42, r: 0.50, seed: seed + 133 });
-    } else if (arch === 'village_rural' || arch === 'exile') {
-      props.push({ type: 'guardian_tree', x: -0.58, y: -0.48, r: 0.58, seed: seed + 141 });
-      props.push({ type: 'well', x: -0.08, y: -0.30, r: 0.24, seed: seed + 142 });
-    } else if (arch === 'dunjeon') {
-      props.push({ type: 'well', x: 0.55, y: 0.22, r: 0.23, seed: seed + 151 });
-      props.push({ type: 'paddock', x: -2.25, y: 0.45, w: 2.0, h: 1.2, rot: 0, hasStable: false, seed: seed + 152 });
-    } else if (arch === 'market') {
-      props.push({ type: 'stalls', x: 0, y: 0.15, w: 3.0, h: 1.5, rows: 3, seed: seed + 161 });
-      props.push({ type: 'paddock', x: -2.65, y: 2.15, w: 2.15, h: 1.2, rot: 0, hasStable: false, seed: seed + 162 });
-    } else if (arch === 'mine') {
-      props.push({ type: 'adit', x: -2.05, y: -1.7, w: 2.15, h: 1.15, seed: seed + 171 });
-      props.push({ type: 'kiln', x: 2.05, y: -0.95, w: 1.85, h: 1.05, seed: seed + 172 });
-    } else if (arch === 'fort_post' || arch === 'mountain') {
-      props.push({ type: 'beacon', x: 2.25, y: 1.0, r: 0.46, seed: seed + 181 });
-    }
-
-    if (isPort) {
-      props.push({ type: 'jetty', x: -1.15, y: 1.62, len: 1.48, w: 0.46, seed: seed + 191 });
-      props.push({ type: 'jetty', x: 1.42, y: 1.68, len: 1.32, w: 0.42, seed: seed + 192 });
-      if (name.includes('염전')) {
-        props.push({ type: 'saltpan', x: -2.3, y: -0.4, w: 2.25, h: 1.4, seed: seed + 193 });
-      }
-    }
   }
 
-  // --- 3. Clustered Organic Suburban Terraced Farmlands (ZERO fields in nomad steppe or sheer cliff passes!) ---
-  if (!isNomad && !isPass) {
-    const clusterCount = (arch === 'mine' || arch === 'citadel' || arch === 'fort_post')
-      ? 2
-      : (arch === 'dunjeon' ? 6 : 5);
+  // --- 2. Clustered Suburban Terraced Farmlands (STRICTLY OUTSIDE moat & walls!) ---
+  const hasMoat = ['capital', 'garrison', 'citadel'].includes(arch) && place.hasPlan;
+  if (!isNomad && !isPass && arch !== 'mountain' && !isGate) {
+    const clusterCount = (arch === 'mine' || arch === 'citadel' || arch === 'fort_post') ? 2 : (arch === 'dunjeon' ? 5 : 4);
     for (let c = 0; c < clusterCount; c++) {
-      const baseAng = (c / clusterCount) * Math.PI * 2 + (rng() - 0.5) * 0.45 + 0.35;
-      if (isPort && Math.sin(baseAng) > 0.15) continue;
-      if (isRelay && Math.abs(Math.sin(baseAng)) < 0.28) continue;
-      if (isBridge && Math.abs(Math.cos(baseAng)) < 0.46) continue;
+      const baseAng = (c / clusterCount) * Math.PI * 2 + (rng() - 0.5) * 0.42 + 0.35;
+      if ((isPort || arch === 'riverfort') && Math.sin(baseAng) > 0.08) continue;
+      if (isRelay && Math.abs(Math.sin(baseAng)) < 0.32) continue;
+      if (isBridge && Math.abs(Math.cos(baseAng)) < 0.52) continue;
       const plotsInCluster = 2 + Math.floor(rng() * 3);
-      const baseDist = Math.max(halfW, halfH) + 0.65 + rng() * 1.15;
+      const moatClear = hasMoat ? 1.28 : 1.08;
+      const baseDist = Math.max(halfW, halfH) * moatClear + 1.15 + rng() * 0.95;
       const cx0 = Math.cos(baseAng) * baseDist;
-      const cy0 = Math.sin(baseAng) * baseDist * 0.85;
-      const baseRot = arch === 'dunjeon' ? (rng() - 0.5) * 0.12 : (baseAng + Math.PI * 0.5 + (rng() - 0.5) * 0.3);
+      const cy0 = Math.sin(baseAng) * baseDist * 0.88;
+      const baseRot = arch === 'dunjeon' ? (rng() - 0.5) * 0.12 : (baseAng + Math.PI * 0.5 + (rng() - 0.5) * 0.28);
       const cosA = Math.cos(baseRot), sinA = Math.sin(baseRot);
       for (let pIdx = 0; pIdx < plotsInCluster; pIdx++) {
-        const fw = 1.25 + rng() * 1.15;
-        const fh = 0.82 + rng() * 0.72;
-        const offU = (pIdx - (plotsInCluster - 1) * 0.5) * 1.38;
+        const fw = 1.25 + rng() * 1.05;
+        const fh = 0.78 + rng() * 0.62;
+        const offU = (pIdx - (plotsInCluster - 1) * 0.5) * 1.42;
         const offV = ((pIdx % 2) - 0.5) * 0.72;
+        const fx = cx0 + offU * cosA - offV * sinA;
+        const fy = cy0 + offU * sinA + offV * cosA;
+        // Never allow any farm plot inside or crossing the city wall or moat!
+        if (wallPoly && _cpPointInPoly(fx / (hasMoat ? 1.28 : 1.12), fy / (hasMoat ? 1.28 : 1.12), wallPoly)) continue;
+        if (Math.abs(fx) < 3.4 && fy < -halfH - 0.2 && fy > -halfH - 3.0) continue;
         farms.push({
-          x: cx0 + offU * cosA - offV * sinA,
-          y: cy0 + offU * sinA + offV * cosA,
-          w: fw, h: fh,
+          x: fx, y: fy, w: fw, h: fh,
           rot: baseRot + (rng() - 0.5) * 0.12,
           stripes: 3 + Math.floor(rng() * 3),
           curved: arch !== 'dunjeon',
@@ -649,378 +2125,71 @@ function _cpGetLayout(place) {
     }
   }
 
-  // --- 4. Organic Ink-Wash Pines & Weeping Willows ---
-  const treeCount = isNomad ? 10 : (isPass ? 22 : (isVillage || isRelay ? 32 : 38));
+  // --- 3. Authentic Regional Sumi-e Trees (Clear of North Title Cartouche & Moat!) ---
+  const treeCount = isNomad ? 7 : (isPass ? 20 : (isTaiga ? 38 : (isVillage || isRelay ? 26 : 28)));
   for (let i = 0; i < treeCount; i++) {
     const ang = rng() * Math.PI * 2;
-    const dist = Math.max(halfW, halfH) + 0.45 + rng() * 3.1;
+    const minOuter = hasMoat ? Math.max(halfW, halfH) * 1.26 + 0.55 : Math.max(halfW, halfH) + 0.72;
+    const dist = minOuter + rng() * 2.55;
     const tx = Math.cos(ang) * dist;
-    const ty = Math.sin(ang) * dist * 0.86;
-    if (isPort && ty > 1.55) continue;
+    const ty = Math.sin(ang) * dist * 0.88;
+    if ((isPort || arch === 'riverfort') && ty > 1.40) continue;
     if (isRelay && Math.abs(ty) < 0.85) continue;
-    if (isBridge && Math.abs(tx) < 1.8) continue;
+    if (isBridge && Math.abs(tx) < 1.9) continue;
     if (isPass && Math.abs(tx) < 1.5) continue;
-    const isWillow = (isPort || arch === 'village_watermill' || arch === 'capital' || arch === 'confluence' || isBridge || name.includes('버들') || name.includes('갈대')) && rng() < 0.48;
+    // Keep North Title Cartouche ("영삭성 성곽도" / "상원경 도성도") 100% crisp and tree-free!
+    if (Math.abs(tx) < 3.3 && ty < -halfH - 0.2 && ty > -halfH - 3.4) continue;
+    // Keep trees out of moat band
+    if (wallPoly && hasMoat && _cpPointInPoly(tx / 1.22, ty / 1.22, wallPoly)) continue;
+    const isWillow = !isTaiga && (isPort || arch === 'village_watermill' || arch === 'capital' || arch === 'confluence' || arch === 'riverfort' || isBridge || txt.includes('버들') || txt.includes('갈대')) && rng() < 0.45;
     trees.push({
       x: tx, y: ty,
-      r: 0.25 + rng() * 0.24,
-      kind: isWillow ? 'willow' : 'pine',
+      r: 0.24 + rng() * 0.20,
+      kind: isTaiga ? 'conifer' : (isWillow ? 'willow' : 'pine'),
       seed: seed + 500 + i * 7,
     });
   }
+  // A few tasteful interior courtyard/street ink pines inside walled cities
+  if (isWalled) {
+    for (let i = 0; i < 7; i++) {
+      const tx = (rng() - 0.5) * halfW * 1.45;
+      const ty = (rng() - 0.5) * halfH * 1.40;
+      if (wallPoly && !_cpPointInPoly(tx * 1.16, ty * 1.16, wallPoly)) continue;
+      if (Math.abs(tx) < 0.65 || Math.abs(ty) < 0.65) continue;
+      if (overlapsBespokeDistrict(tx, ty, 0.5, 0.5, 0.25)) continue;
+      trees.push({ x: tx, y: ty, r: 0.20 + rng() * 0.14, kind: isTaiga ? 'conifer' : 'pine', seed: seed + 700 + i * 11 });
+    }
+  }
 
-  // --- 5. Moored Wooden Junks / Sampans / Log Rafts ---
+  // --- 4. Moored Wooden Junks / Sampans / Log Rafts ---
   if (isPort || arch === 'capital' || arch === 'riverfort') {
-    const isTimber = name.includes('벌목');
+    const isTimber = txt.includes('벌목');
     const bxBase = arch === 'capital' ? 2.35 : 0;
-    const byBase = arch === 'capital' ? 3.4 : (arch === 'riverfort' ? 4.2 : 2.85);
-    const nBoats = isPort ? 7 : 6;
+    const byBase = arch === 'capital' ? 3.4 : (arch === 'riverfort' ? 3.6 : 2.75);
+    const nBoats = isPort ? 6 : 5;
     for (let i = 0; i < nBoats; i++) {
       boats.push({
-        x: bxBase + (i - (nBoats - 1) * 0.5) * (arch === 'capital' ? 0.16 : 1.15) + (rng() - 0.5) * 0.32,
-        y: byBase + (arch === 'capital' ? (i - 2.5) * 0.72 : (rng() - 0.5) * 0.65),
-        ang: arch === 'capital' ? Math.PI * 0.5 + (rng() - 0.5) * 0.14 : (rng() - 0.5) * 0.24,
-        len: 0.64 + rng() * 0.32,
+        x: bxBase + (i - (nBoats - 1) * 0.5) * (arch === 'capital' ? 0.16 : 1.25) + (rng() - 0.5) * 0.30,
+        y: byBase + (arch === 'capital' ? (i - 2.2) * 0.76 : (rng() - 0.5) * 0.55),
+        ang: arch === 'capital' ? Math.PI * 0.5 + (rng() - 0.5) * 0.14 : (rng() - 0.5) * 0.22,
+        len: 0.66 + rng() * 0.30,
         raft: isTimber && i % 2 === 0,
       });
     }
   }
 
   const layout = {
-    arch, halfW, halfH,
+    arch, halfW, halfH, wallPoly, isTaiga,
     isWalled, isGate, isPalisade, isBridge, isPass, isNomad, isPort, isRelay, isVillage,
-    houses, yurts, farms, trees, boats, props,
-    districts,
+    houses, yurts, farms, trees, boats, districts,
   };
   _CP_LAYOUT_CACHE.set(cacheKey, layout);
   return layout;
 }
 
-// ---- High-Craft East Asian Architectural Drawing Primitives ----
-
-function _cpDrawTileBlock(ctx, x, y, w, h, P, fill, ridgeCol) {
-  const hw = w * 0.5;
-  const hh = h * 0.5;
-  const flare = Math.min(w, h) * 0.08;
-
-  ctx.fillStyle = P.shadow;
-  ctx.beginPath();
-  ctx.roundRect(x - hw + 1.5, y - hh + 1.8, w, h, Math.max(0.8, flare * 0.4));
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(x - hw - flare * 0.35, y - hh - flare * 0.2);
-  ctx.quadraticCurveTo(x, y - hh + flare * 0.45, x + hw + flare * 0.35, y - hh - flare * 0.2);
-  ctx.quadraticCurveTo(x + hw - flare * 0.35, y, x + hw + flare * 0.35, y + hh + flare * 0.2);
-  ctx.quadraticCurveTo(x, y + hh - flare * 0.45, x - hw - flare * 0.35, y + hh + flare * 0.2);
-  ctx.quadraticCurveTo(x - hw + flare * 0.35, y, x - hw - flare * 0.35, y - hh - flare * 0.2);
-  ctx.closePath();
-
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = P.ink;
-  ctx.lineWidth = Math.max(0.65, Math.min(1.35, Math.min(w, h) * 0.085));
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-
-  const longSide = Math.max(w, h);
-  const shortSide = Math.min(w, h);
-  if (longSide >= 12 && shortSide >= 6) {
-    ctx.strokeStyle = P.tileRib;
-    ctx.lineWidth = Math.max(0.42, shortSide * 0.04);
-    const ribs = Math.min(7, Math.max(3, Math.floor(longSide / 4.2)));
-    ctx.beginPath();
-    if (w >= h) {
-      for (let i = 1; i < ribs; i++) {
-        const rx = x - hw + (w * i) / ribs;
-        ctx.moveTo(rx, y - hh * 0.86); ctx.lineTo(rx, y + hh * 0.86);
-      }
-    } else {
-      for (let i = 1; i < ribs; i++) {
-        const ry = y - hh + (h * i) / ribs;
-        ctx.moveTo(x - hw * 0.86, ry); ctx.lineTo(x + hw * 0.86, ry);
-      }
-    }
-    ctx.stroke();
-  }
-
-  ctx.strokeStyle = ridgeCol || P.roofHi;
-  ctx.lineWidth = Math.max(0.65, Math.min(1.25, shortSide * 0.11));
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  if (w >= h) {
-    const rHalf = Math.max(0, hw - hh * 0.45);
-    ctx.moveTo(x - rHalf, y); ctx.lineTo(x + rHalf, y);
-    if (shortSide >= 7) {
-      ctx.moveTo(x - rHalf, y); ctx.lineTo(x - hw * 0.92, y - hh * 0.92);
-      ctx.moveTo(x - rHalf, y); ctx.lineTo(x - hw * 0.92, y + hh * 0.92);
-      ctx.moveTo(x + rHalf, y); ctx.lineTo(x + hw * 0.92, y - hh * 0.92);
-      ctx.moveTo(x + rHalf, y); ctx.lineTo(x + hw * 0.92, y + hh * 0.92);
-    }
-  } else {
-    const rHalf = Math.max(0, hh - hw * 0.45);
-    ctx.moveTo(x, y - rHalf); ctx.lineTo(x, y + rHalf);
-    if (shortSide >= 7) {
-      ctx.moveTo(x, y - rHalf); ctx.lineTo(x - hw * 0.92, y - hh * 0.92);
-      ctx.moveTo(x, y - rHalf); ctx.lineTo(x + hw * 0.92, y - hh * 0.92);
-      ctx.moveTo(x, y + rHalf); ctx.lineTo(x - hw * 0.92, y + hh * 0.92);
-      ctx.moveTo(x, y + rHalf); ctx.lineTo(x + hw * 0.92, y + hh * 0.92);
-    }
-  }
-  ctx.stroke();
-}
-
-function _cpDrawTileRoof(ctx, x, y, w, h, rot, P, {
-  shape = 'rect',
-  fill = null,
-  ridgeCol = null,
-  hasTree = false,
-  seed = 1,
-} = {}) {
-  const roofFill = fill || P.roof;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-
-  if (shape === 'courtyard' && w >= 9 && h >= 9) {
-    const t = Math.max(2.4, Math.min(w, h) * 0.27);
-    ctx.fillStyle = P.yard;
-    ctx.fillRect(-w * 0.46, -h * 0.46, w * 0.92, h * 0.92);
-    _cpDrawTileBlock(ctx, 0, -h * 0.5 + t * 0.5, w, t, P, roofFill, ridgeCol);
-    _cpDrawTileBlock(ctx, 0, h * 0.5 - t * 0.5, w, t, P, roofFill, ridgeCol);
-    _cpDrawTileBlock(ctx, -w * 0.5 + t * 0.5, 0, t, h - t * 1.4, P, roofFill, ridgeCol);
-    _cpDrawTileBlock(ctx, w * 0.5 - t * 0.5, 0, t, h - t * 1.4, P, roofFill, ridgeCol);
-    if (hasTree && w >= 14) {
-      _cpDrawInkTree(ctx, w * 0.08, -h * 0.04, Math.min(w, h) * 0.14, P, 'pine', seed + 3);
-    }
-  } else if (shape === 'U' && w >= 8 && h >= 7) {
-    const t = Math.max(2.2, Math.min(w, h) * 0.30);
-    ctx.fillStyle = P.yard;
-    ctx.fillRect(-w * 0.46, -h * 0.42, w * 0.92, h * 0.86);
-    ctx.strokeStyle = P.inkSoft;
-    ctx.lineWidth = Math.max(0.6, t * 0.22);
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.48, h * 0.45); ctx.lineTo(-w * 0.14, h * 0.45);
-    ctx.moveTo(w * 0.14, h * 0.45); ctx.lineTo(w * 0.48, h * 0.45);
-    ctx.stroke();
-    _cpDrawTileBlock(ctx, 0, -h * 0.5 + t * 0.5, w, t, P, roofFill, ridgeCol);
-    _cpDrawTileBlock(ctx, -w * 0.5 + t * 0.5, 0.08 * h, t, h * 0.72, P, roofFill, ridgeCol);
-    _cpDrawTileBlock(ctx, w * 0.5 - t * 0.5, 0.08 * h, t, h * 0.72, P, roofFill, ridgeCol);
-  } else if (shape === 'L' && w >= 7 && h >= 6) {
-    const t = Math.max(2.2, Math.min(w, h) * 0.38);
-    ctx.fillStyle = P.yard;
-    ctx.fillRect(-w * 0.42, -h * 0.38, w * 0.84, h * 0.80);
-    _cpDrawTileBlock(ctx, 0, -h * 0.5 + t * 0.5, w, t, P, roofFill, ridgeCol);
-    _cpDrawTileBlock(ctx, -w * 0.5 + t * 0.5, h * 0.12, t, h * 0.72, P, roofFill, ridgeCol);
-  } else {
-    _cpDrawTileBlock(ctx, 0, 0, w, h, P, roofFill, ridgeCol);
-  }
-  ctx.restore();
-}
-
-function _cpDrawThatchedHouse(ctx, x, y, w, h, rot, P, {
-  shape = 'rect',
-  yard = false,
-} = {}) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-
-  if (yard && Math.max(w, h) >= 8) {
-    const yw = w * 1.15;
-    const yh = h * 0.90;
-    const yy = h * 0.26;
-    ctx.fillStyle = P.yard;
-    ctx.beginPath();
-    ctx.roundRect(-yw * 0.5, yy - yh * 0.2, yw, yh, Math.max(1.5, h * 0.18));
-    ctx.fill();
-    ctx.strokeStyle = P.fence;
-    ctx.lineWidth = Math.max(0.55, h * 0.06);
-    ctx.setLineDash([Math.max(1.5, w * 0.14), Math.max(1.0, w * 0.08)]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    if (yw >= 11) {
-      ctx.strokeStyle = P.farmLine;
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      for (let r = 1; r <= 2; r++) {
-        const gy = yy + yh * (0.28 + r * 0.22);
-        ctx.moveTo(-yw * 0.34, gy); ctx.lineTo(yw * 0.34, gy);
-      }
-      ctx.stroke();
-    }
-  }
-
-  const drawOvalThatch = (ox, oy, ow, oh) => {
-    const rad = Math.min(ow, oh) * 0.44;
-    ctx.fillStyle = P.shadow;
-    ctx.beginPath();
-    ctx.roundRect(ox - ow * 0.5 + 1.3, oy - oh * 0.5 + 1.6, ow, oh, rad);
-    ctx.fill();
-
-    ctx.fillStyle = P.thatch;
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(0.65, Math.min(1.2, Math.min(ow, oh) * 0.09));
-    ctx.beginPath();
-    ctx.roundRect(ox - ow * 0.5, oy - oh * 0.5, ow, oh, rad);
-    ctx.fill();
-    ctx.stroke();
-
-    if (Math.max(ow, oh) >= 10) {
-      ctx.strokeStyle = P.thatchLine;
-      ctx.lineWidth = 0.52;
-      const ticks = Math.min(6, Math.max(3, Math.floor(Math.max(ow, oh) / 3.5)));
-      ctx.beginPath();
-      if (ow >= oh) {
-        for (let i = 1; i < ticks; i++) {
-          const tx = ox - ow * 0.4 + (ow * 0.8 * i) / ticks;
-          ctx.moveTo(tx, oy - oh * 0.42); ctx.lineTo(tx, oy - oh * 0.14);
-          ctx.moveTo(tx, oy + oh * 0.14); ctx.lineTo(tx, oy + oh * 0.42);
-        }
-      } else {
-        for (let i = 1; i < ticks; i++) {
-          const ty = oy - oh * 0.4 + (oh * 0.8 * i) / ticks;
-          ctx.moveTo(ox - ow * 0.42, ty); ctx.lineTo(ox - ow * 0.14, ty);
-          ctx.moveTo(ox + ow * 0.14, ty); ctx.lineTo(ox + ow * 0.42, ty);
-        }
-      }
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = P.thatchRidge;
-    ctx.lineWidth = Math.max(0.75, Math.min(1.4, Math.min(ow, oh) * 0.13));
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (ow >= oh) {
-      ctx.moveTo(ox - ow * 0.28, oy); ctx.lineTo(ox + ow * 0.28, oy);
-    } else {
-      ctx.moveTo(ox, oy - oh * 0.28); ctx.lineTo(ox, oy + oh * 0.28);
-    }
-    ctx.stroke();
-  };
-
-  if (shape === 'L' && Math.max(w, h) >= 7) {
-    drawOvalThatch(0, -h * 0.16, w, h * 0.68);
-    drawOvalThatch(-w * 0.30, h * 0.26, w * 0.46, h * 0.52);
-  } else {
-    drawOvalThatch(0, 0, w, h);
-  }
-  ctx.restore();
-}
-
-function _cpDrawYurtTopDown(ctx, x, y, r, P, chief = false, seed = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-
-  ctx.fillStyle = P.shadow;
-  ctx.beginPath();
-  ctx.arc(1.4, 1.8, r * 1.02, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = chief ? P.distPalace : P.yurt;
-  ctx.strokeStyle = chief ? P.seal : P.ink;
-  ctx.lineWidth = Math.max(0.75, r * (chief ? 0.14 : 0.11));
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (r >= 4.5) {
-    ctx.strokeStyle = P.inkSoft;
-    ctx.lineWidth = 0.5;
-    const spokes = chief ? 12 : 8;
-    ctx.beginPath();
-    for (let i = 0; i < spokes; i++) {
-      const a = (i / spokes) * Math.PI * 2 + (seed % 7) * 0.1;
-      ctx.moveTo(Math.cos(a) * r * 0.26, Math.sin(a) * r * 0.26);
-      ctx.lineTo(Math.cos(a) * r * 0.94, Math.sin(a) * r * 0.94);
-    }
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = P.ink;
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(1.0, r * 0.22), 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = P.ink;
-  ctx.lineWidth = Math.max(1.0, r * 0.18);
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.18, r * 0.95);
-  ctx.lineTo(r * 0.18, r * 0.95);
-  ctx.stroke();
-
-  if (chief && r >= 6) {
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.9, -r * 0.3);
-    ctx.lineTo(r * 0.9, -r * 1.45);
-    ctx.stroke();
-    ctx.fillStyle = P.seal;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.9, -r * 1.45);
-    ctx.lineTo(r * 1.65, -r * 1.18);
-    ctx.lineTo(r * 0.9, -r * 0.92);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function _cpDrawInkTree(ctx, x, y, r, P, kind = 'pine', seed = 1) {
-  if (r < 1.1) return;
-  ctx.save();
-  ctx.translate(x, y);
-
-  ctx.fillStyle = P.shadowSoft;
-  ctx.beginPath();
-  ctx.ellipse(r * 0.24, r * 0.30, r * 0.95, r * 0.72, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (kind === 'willow') {
-    ctx.fillStyle = P.willow;
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + (seed % 5) * 0.4;
-      ctx.beginPath();
-      ctx.ellipse(Math.cos(a) * r * 0.32, Math.sin(a) * r * 0.26, r * 0.62, r * 0.48, a * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = P.foliageInk;
-    ctx.lineWidth = Math.max(0.45, r * 0.08);
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + 0.3;
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.5, Math.cos(a) * r * 1.05, Math.sin(a) * r * 0.95 + r * 0.25);
-    }
-    ctx.stroke();
-  } else {
-    const lobes = kind === 'guardian' ? 6 : 4;
-    ctx.fillStyle = kind === 'guardian' ? P.guardian : P.foliage;
-    for (let i = 0; i < lobes; i++) {
-      const a = (i / lobes) * Math.PI * 2 + hash2(seed, i, 2) * 0.7;
-      const dist = r * (0.28 + hash2(seed, i, 5) * 0.24);
-      const lr = r * (0.50 + hash2(seed, i, 9) * 0.24);
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, lr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = P.foliageInk;
-    ctx.lineWidth = Math.max(0.55, r * 0.09);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + (seed % 7) * 0.3;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22, r * 0.68, a - 0.85, a + 0.75);
-      ctx.stroke();
-    }
-    ctx.fillStyle = P.ink;
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(0.8, r * 0.14), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
+// ============================================================================
+// Organic Hand-Inked Farmland & Boat Helpers
+// ============================================================================
 
 function _cpDrawOrganicField(ctx, fm, toS, u, P) {
   const [fx, fy] = toS(fm.x, fm.y);
@@ -1029,18 +2198,19 @@ function _cpDrawOrganicField(ctx, fm, toS, u, P) {
   const bow = fm.curved ? fh * 0.18 : 0;
 
   ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
   ctx.translate(fx, fy);
   ctx.rotate(fm.rot);
 
-  ctx.fillStyle = P.farm;
-  ctx.strokeStyle = P.farmLine;
-  ctx.lineWidth = Math.max(0.5, u * 0.028);
+  ctx.fillStyle = P.farmWash;
+  ctx.strokeStyle = P.inkSoft;
+  ctx.lineWidth = Math.max(0.45, u * 0.028);
 
   ctx.beginPath();
   ctx.moveTo(-fw * 0.5, -fh * 0.45);
-  ctx.quadraticCurveTo(0, -fh * 0.5 - bow, fw * 0.5, -fh * 0.45);
+  ctx.quadraticCurveTo(0, -fh * 0.52 - bow, fw * 0.5, -fh * 0.45);
   ctx.lineTo(fw * 0.48, fh * 0.46);
-  ctx.quadraticCurveTo(0, fh * 0.5 - bow * 0.6, -fw * 0.48, fh * 0.46);
+  ctx.quadraticCurveTo(0, fh * 0.52 - bow * 0.6, -fw * 0.48, fh * 0.46);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -1056,937 +2226,634 @@ function _cpDrawOrganicField(ctx, fm, toS, u, P) {
   ctx.restore();
 }
 
-function _cpDrawSpecialProp(ctx, prop, toS, u, P) {
-  const [px, py] = toS(prop.x, prop.y);
+function _cpDrawInkBoat(ctx, bx, by, bl, ang, raft, P) {
+  const bw = bl * 0.30;
   ctx.save();
-  ctx.translate(px, py);
-  if (prop.rot) ctx.rotate(prop.rot);
-
-  if (prop.type === 'paddock') {
-    const pw = prop.w * u;
-    const ph = prop.h * u;
-    ctx.fillStyle = P.yard;
-    ctx.beginPath();
-    ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, Math.max(3, u * 0.14));
-    ctx.fill();
-    ctx.strokeStyle = P.inkMid;
-    ctx.lineWidth = Math.max(0.85, u * 0.062);
-    ctx.stroke();
-
-    if (u >= 5) {
-      ctx.fillStyle = P.ink;
-      const nx = Math.max(4, Math.round(pw / Math.max(6, u * 0.36)));
-      const ny = Math.max(3, Math.round(ph / Math.max(6, u * 0.36)));
-      const pr = Math.max(0.8, u * 0.045);
-      for (let i = 0; i <= nx; i++) {
-        const fx = -pw * 0.5 + (pw * i) / nx;
-        ctx.beginPath();
-        ctx.arc(fx, -ph * 0.5, pr, 0, Math.PI * 2);
-        ctx.arc(fx, ph * 0.5, pr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      for (let j = 1; j < ny; j++) {
-        const fy = -ph * 0.5 + (ph * j) / ny;
-        ctx.beginPath();
-        ctx.arc(-pw * 0.5, fy, pr, 0, Math.PI * 2);
-        ctx.arc(pw * 0.5, fy, pr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    if (prop.hasStable) {
-      _cpDrawTileBlock(ctx, 0, -ph * 0.30, pw * 0.84, ph * 0.28, P, P.roof, P.roofHi);
-      ctx.fillStyle = P.water;
-      ctx.strokeStyle = P.inkSoft;
-      ctx.lineWidth = 0.7;
-      ctx.fillRect(-pw * 0.32, ph * 0.12, pw * 0.24, ph * 0.12);
-      ctx.strokeRect(-pw * 0.32, ph * 0.12, pw * 0.24, ph * 0.12);
-      ctx.fillStyle = P.thatch;
-      ctx.strokeStyle = P.inkMid;
-      for (const hx of [pw * 0.26, pw * 0.38]) {
-        ctx.beginPath();
-        ctx.arc(hx, ph * 0.18, Math.max(1.8, u * 0.15), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-    const rng = makeRng(prop.seed || 77);
-    ctx.fillStyle = P.inkMid;
-    for (let i = 0; i < 6; i++) {
-      const hx = (rng() - 0.5) * pw * 0.62;
-      const hy = (prop.hasStable ? 0.04 : -0.18) * ph + rng() * ph * 0.30;
-      ctx.beginPath();
-      ctx.ellipse(hx, hy, Math.max(1.0, u * 0.085), Math.max(0.6, u * 0.045), rng() * Math.PI, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (prop.type === 'well') {
-    const r = Math.max(2.2, prop.r * u);
-    ctx.fillStyle = P.yard;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = P.wallFill;
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  ctx.translate(bx, by);
+  ctx.rotate(ang);
+  if (raft) {
+    ctx.fillStyle = P.woodWash;
     ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(0.8, r * 0.22);
+    ctx.lineWidth = 0.78;
+    ctx.fillRect(-bl * 0.5, -bw * 0.65, bl, bw * 1.3);
+    ctx.strokeRect(-bl * 0.5, -bw * 0.65, bl, bw * 1.3);
     ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.moveTo(-bl * 0.5, 0); ctx.lineTo(bl * 0.5, 0);
+    ctx.moveTo(-bl * 0.2, -bw * 0.65); ctx.lineTo(-bl * 0.2, bw * 0.65);
+    ctx.moveTo(bl * 0.2, -bw * 0.65); ctx.lineTo(bl * 0.2, bw * 0.65);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = P.woodWash;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(0.75, bl * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(-bl * 0.52, 0);
+    ctx.quadraticCurveTo(0, -bw * 0.95, bl * 0.52, 0);
+    ctx.quadraticCurveTo(0, bw * 0.95, -bl * 0.52, 0);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = P.water;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (prop.type === 'guardian_tree') {
-    _cpDrawInkTree(ctx, 0, 0, Math.max(4.5, prop.r * u), P, 'guardian', prop.seed || 9);
-  } else if (prop.type === 'stalls') {
-    const sw = prop.w * u;
-    const sh = prop.h * u;
-    const rows = prop.rows || 2;
-    const cols = Math.max(4, Math.round(prop.w * 2.5));
-    const cellW = sw / cols;
-    const cellH = sh / rows;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const sx = -sw * 0.5 + (c + 0.5) * cellW;
-        const sy = -sh * 0.5 + (r + 0.5) * cellH;
-        const aw = cellW * 0.72;
-        const ah = cellH * 0.56;
-        ctx.fillStyle = (c + r) % 2 === 0 ? P.thatch : P.distMarket;
-        ctx.strokeStyle = P.inkMid;
-        ctx.lineWidth = 0.65;
-        ctx.fillRect(sx - aw * 0.5, sy - ah * 0.5, aw, ah);
-        ctx.strokeRect(sx - aw * 0.5, sy - ah * 0.5, aw, ah);
-      }
+    // Tiny bamboo canopy
+    if (bl >= 10) {
+      ctx.fillStyle = P.thatchWash;
+      ctx.fillRect(-bl * 0.16, -bw * 0.42, bl * 0.32, bw * 0.84);
+      ctx.strokeRect(-bl * 0.16, -bw * 0.42, bl * 0.32, bw * 0.84);
     }
-  } else if (prop.type === 'watermill') {
-    const r = prop.r * u;
-    _cpDrawTileBlock(ctx, -r * 0.35, -r * 0.15, r * 1.45, r * 0.95, P, P.roof, P.roofHi);
-    const wx = r * 0.62, wy = r * 0.25, wr = Math.max(3.5, r * 0.54);
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(0.9, u * 0.08);
-    ctx.beginPath();
-    ctx.arc(wx, wy, wr, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      ctx.moveTo(wx, wy);
-      ctx.lineTo(wx + Math.cos(a) * wr * 1.15, wy + Math.sin(a) * wr * 1.15);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = P.waterInk;
-    ctx.lineWidth = 0.75;
-    ctx.beginPath();
-    ctx.arc(wx, wy + wr * 0.8, wr * 0.65, 0.2, Math.PI - 0.2);
-    ctx.stroke();
-  } else if (prop.type === 'kiln') {
-    const kw = prop.w * u;
-    const kh = prop.h * u;
-    const chambers = 4;
-    for (let i = 0; i < chambers; i++) {
-      const cx = -kw * 0.38 + (kw * 0.76 * i) / (chambers - 1);
-      const cy = kh * 0.16 - (kh * 0.32 * i) / (chambers - 1);
-      const cr = Math.max(2.6, kh * (0.24 + i * 0.02));
-      ctx.fillStyle = P.wallFill;
-      ctx.strokeStyle = P.ink;
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, cr * 1.1, cr * 0.85, -0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      if (i === chambers - 1) {
-        ctx.fillStyle = P.seal;
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(1.2, cr * 0.32), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.strokeStyle = P.inkMid;
-    ctx.lineWidth = Math.max(0.7, u * 0.055);
-    ctx.beginPath();
-    for (let k = 0; k < 4; k++) {
-      const ly = kh * 0.30 + k * Math.max(1.5, kh * 0.09);
-      ctx.moveTo(-kw * 0.15, ly); ctx.lineTo(kw * 0.38, ly);
-    }
-    ctx.stroke();
-  } else if (prop.type === 'jetty') {
-    const jl = prop.len * u;
-    const jw = prop.w * u;
-    ctx.fillStyle = P.thatch;
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(0.85, u * 0.065);
-    ctx.fillRect(-jw * 0.5, 0, jw, jl);
-    ctx.strokeRect(-jw * 0.5, 0, jw, jl);
-    ctx.strokeStyle = P.inkMid;
+    // Fine water wake ripple
+    ctx.strokeStyle = P.waterEdge;
     ctx.lineWidth = 0.55;
-    const planks = Math.max(4, Math.round(jl / Math.max(3, u * 0.18)));
     ctx.beginPath();
-    for (let i = 1; i < planks; i++) {
-      const py = (jl * i) / planks;
-      ctx.moveTo(-jw * 0.5, py); ctx.lineTo(jw * 0.5, py);
-    }
-    ctx.stroke();
-  } else if (prop.type === 'saltpan') {
-    const sw = prop.w * u;
-    const sh = prop.h * u;
-    ctx.fillStyle = P.water;
-    ctx.strokeStyle = P.inkMid;
-    ctx.lineWidth = 0.75;
-    ctx.fillRect(-sw * 0.5, -sh * 0.5, sw, sh);
-    ctx.strokeRect(-sw * 0.5, -sh * 0.5, sw, sh);
-    ctx.beginPath();
-    for (let c = 1; c < 4; c++) {
-      const x = -sw * 0.5 + (sw * c) / 4;
-      ctx.moveTo(x, -sh * 0.5); ctx.lineTo(x, sh * 0.5);
-    }
-    for (let r = 1; r < 3; r++) {
-      const y = -sh * 0.5 + (sh * r) / 3;
-      ctx.moveTo(-sw * 0.5, y); ctx.lineTo(sw * 0.5, y);
-    }
-    ctx.stroke();
-  } else if (prop.type === 'adit') {
-    const aw = prop.w * u;
-    const ah = prop.h * u;
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(1.1, u * 0.09);
-    ctx.beginPath();
-    ctx.moveTo(-aw * 0.5, ah * 0.1);
-    ctx.quadraticCurveTo(0, -ah * 0.55, aw * 0.5, ah * 0.15);
-    ctx.stroke();
-    for (const ox of [-aw * 0.22, aw * 0.20]) {
-      const mr = Math.max(2.5, u * 0.24);
-      ctx.fillStyle = P.ink;
-      ctx.beginPath();
-      ctx.arc(ox, 0, mr, Math.PI, 0);
-      ctx.lineTo(ox + mr, mr * 0.7);
-      ctx.lineTo(ox - mr, mr * 0.7);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else if (prop.type === 'beacon') {
-    const r = Math.max(3.2, prop.r * u);
-    ctx.fillStyle = P.wallFill;
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(0.9, r * 0.18);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = P.seal;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (prop.type === 'oasis_pool') {
-    const rx = prop.rx * u;
-    const ry = prop.ry * u;
-    ctx.fillStyle = P.water;
-    ctx.strokeStyle = P.waterInk;
-    ctx.lineWidth = Math.max(0.8, u * 0.06);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, -0.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = P.roofHi;
-    ctx.lineWidth = 0.65;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx * 0.58, ry * 0.54, -0.18, 0.3, Math.PI * 1.4);
-    ctx.stroke();
-    _cpDrawInkTree(ctx, -rx * 0.95, -ry * 0.55, Math.max(3.5, u * 0.34), P, 'willow', prop.seed + 1);
-    _cpDrawInkTree(ctx, rx * 0.92, ry * 0.42, Math.max(3.2, u * 0.30), P, 'willow', prop.seed + 2);
-  } else if (prop.type === 'cairn') {
-    const r = Math.max(2.6, prop.r * u);
-    ctx.fillStyle = P.wallFill;
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.arc(-r * 0.3, r * 0.2, r * 0.55, 0, Math.PI * 2);
-    ctx.arc(r * 0.3, r * 0.25, r * 0.48, 0, Math.PI * 2);
-    ctx.arc(0, -r * 0.28, r * 0.46, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-bl * 0.65, bw * 0.92);
+    ctx.quadraticCurveTo(0, bw * 1.35, bl * 0.65, bw * 0.92);
     ctx.stroke();
   }
-
   ctx.restore();
 }
 
-// ---- Main Universal Settlement Ink Plan Renderer ----
+// ============================================================================
+// Subtle Cinnabar Corner Brush Brackets (⌜ ⌝ ⌞ ⌟) — ONLY on Hover / Select!
+// ============================================================================
 
-export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, opts = {}) {
-  const {
-    alpha = 1,
-    night = false,
-    pureInk = false,
-    freeze = false,
-    selectedDistrictId = null,
-    hoveredDistrictId = null,
-  } = opts;
-  if (alpha <= 0.01 || !place) return;
+function _cpDrawDistrictSelectionBrackets(ctx, dx, dy, dw, dh, P, isSel) {
+  const hw = dw * 0.50, hh = dh * 0.48;
+  const arm = Math.min(hw, hh) * 0.34;
+  ctx.save();
+  if (!P.night) ctx.globalCompositeOperation = 'multiply';
+  if (isSel) {
+    _cpWashBlob(ctx, dx, dy, hw * 0.95, hh * 0.88, P.sealSoft, P, 99);
+  }
+  ctx.strokeStyle = P.seal;
+  ctx.lineWidth = isSel ? 1.85 : 1.30;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  // Top-left ⌜
+  ctx.moveTo(dx - hw, dy - hh + arm); ctx.lineTo(dx - hw, dy - hh); ctx.lineTo(dx - hw + arm, dy - hh);
+  // Top-right ⌝
+  ctx.moveTo(dx + hw - arm, dy - hh); ctx.lineTo(dx + hw, dy - hh); ctx.lineTo(dx + hw, dy - hh + arm);
+  // Bottom-right ⌟
+  ctx.moveTo(dx + hw, dy + hh - arm); ctx.lineTo(dx + hw, dy + hh); ctx.lineTo(dx + hw - arm, dy + hh);
+  // Bottom-left ⌞
+  ctx.moveTo(dx - hw + arm, dy + hh); ctx.lineTo(dx - hw, dy + hh); ctx.lineTo(dx - hw, dy + hh - arm);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ============================================================================
+// Main Universal Oblique Ink-Scroll Settlement Renderer (6x..45x)
+// ============================================================================
+
+export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, {
+  alpha = 1.0,
+  night = false,
+  pureInk = false,
+  freeze = false,
+  selectedDistrictId = null,
+  hoveredDistrictId = null,
+} = {}) {
+  if (!hasDetailedPlan(place) || alpha <= 0.01) return;
 
   const layout = _cpGetLayout(place);
   const unitKm = getCityUnitKm(place);
   const u = unitKm * pxPerKm;
-  if (u < 3.6) return;
+  if (u < 1.6) return;
 
   const [cx, cy] = worldToScreen(place.x, place.y);
-  const rotWorld = layout.isBridge && Number.isFinite(place.angle)
-    ? ((place.angle > Math.PI * 0.5) ? place.angle - Math.PI : (place.angle <= -Math.PI * 0.5 ? place.angle + Math.PI : place.angle))
-    : 0;
+
+  let rotWorld = 0;
+  if (layout.isBridge && Number.isFinite(place.angle)) {
+    rotWorld = place.angle;
+    if (rotWorld > Math.PI * 0.5) rotWorld -= Math.PI;
+    if (rotWorld <= -Math.PI * 0.5) rotWorld += Math.PI;
+  }
   const cosR = Math.cos(rotWorld);
   const sinR = Math.sin(rotWorld);
-  const toS = (rx, ry) => [
-    cx + (rx * cosR - ry * sinR) * u,
-    cy + (rx * sinR + ry * cosR) * u,
+  const toS = (lx, ly) => [
+    cx + (lx * cosR - ly * sinR) * u,
+    cy + (lx * sinR + ly * cosR) * u,
   ];
 
-  const P = night ? {
-    paperBg: 'rgba(18, 26, 29, 0.80)',
-    paperBgFade: 'rgba(18, 26, 29, 0)',
-    ink: 'rgba(218, 228, 226, 0.88)',
-    inkMid: 'rgba(184, 200, 198, 0.64)',
-    inkSoft: 'rgba(166, 186, 184, 0.44)',
-    shadow: 'rgba(6, 10, 12, 0.34)',
-    shadowSoft: 'rgba(6, 10, 12, 0.20)',
-    wallFill: 'rgba(42, 56, 60, 0.92)',
-    wallStroke: 'rgba(220, 232, 228, 0.88)',
-    road: 'rgba(184, 172, 142, 0.20)',
-    roadEdge: 'rgba(176, 194, 192, 0.34)',
-    yard: 'rgba(46, 56, 54, 0.48)',
-    fence: 'rgba(168, 186, 180, 0.48)',
-    roof: 'rgba(58, 78, 84, 0.88)',
-    roofHi: 'rgba(185, 206, 202, 0.48)',
-    tileRib: 'rgba(16, 24, 26, 0.36)',
-    thatch: 'rgba(136, 118, 84, 0.66)',
-    thatchLine: 'rgba(46, 40, 30, 0.42)',
-    thatchRidge: 'rgba(218, 204, 170, 0.62)',
-    yurt: 'rgba(176, 168, 148, 0.68)',
-    foliage: 'rgba(68, 108, 92, 0.56)',
-    guardian: 'rgba(56, 98, 78, 0.68)',
-    willow: 'rgba(92, 134, 112, 0.50)',
-    foliageInk: 'rgba(164, 198, 182, 0.46)',
-    water: freeze ? 'rgba(165, 198, 210, 0.46)' : 'rgba(48, 92, 108, 0.64)',
-    waterInk: 'rgba(142, 196, 212, 0.58)',
-    farm: 'rgba(72, 92, 74, 0.20)',
-    farmLine: 'rgba(146, 170, 152, 0.30)',
-    seal: 'rgba(216, 90, 74, 0.88)',
-    distFill: 'rgba(30, 44, 48, 0.72)',
-    distPalace: 'rgba(122, 52, 46, 0.46)',
-    distMarket: 'rgba(136, 102, 54, 0.34)',
-    distHi: 'rgba(218, 96, 78, 0.36)',
-  } : {
-    paperBg: 'rgba(241, 233, 215, 0.72)',
-    paperBgFade: 'rgba(241, 233, 215, 0)',
-    ink: 'rgba(32, 28, 23, 0.88)',
-    inkMid: 'rgba(58, 50, 42, 0.66)',
-    inkSoft: 'rgba(74, 65, 54, 0.44)',
-    shadow: 'rgba(28, 24, 19, 0.16)',
-    shadowSoft: 'rgba(28, 24, 19, 0.09)',
-    wallFill: 'rgba(74, 68, 60, 0.82)',
-    wallStroke: 'rgba(28, 24, 20, 0.92)',
-    road: pureInk ? 'rgba(126, 118, 104, 0.18)' : 'rgba(164, 140, 102, 0.24)',
-    roadEdge: 'rgba(78, 66, 52, 0.34)',
-    yard: pureInk ? 'rgba(228, 222, 208, 0.52)' : 'rgba(228, 216, 190, 0.56)',
-    fence: 'rgba(84, 70, 54, 0.48)',
-    roof: pureInk ? 'rgba(82, 78, 72, 0.62)' : 'rgba(66, 78, 82, 0.64)',
-    roofHi: 'rgba(244, 238, 224, 0.72)',
-    tileRib: 'rgba(30, 26, 22, 0.24)',
-    thatch: pureInk ? 'rgba(128, 120, 108, 0.48)' : (freeze ? 'rgba(154, 140, 118, 0.54)' : 'rgba(176, 142, 92, 0.56)'),
-    thatchLine: 'rgba(64, 50, 34, 0.30)',
-    thatchRidge: 'rgba(244, 235, 214, 0.72)',
-    yurt: pureInk ? 'rgba(226, 220, 208, 0.84)' : 'rgba(236, 224, 198, 0.86)',
-    foliage: pureInk ? 'rgba(64, 60, 54, 0.34)' : (freeze ? 'rgba(72, 88, 80, 0.36)' : 'rgba(58, 88, 62, 0.42)'),
-    guardian: pureInk ? 'rgba(48, 44, 38, 0.44)' : (freeze ? 'rgba(58, 78, 68, 0.46)' : 'rgba(44, 78, 50, 0.52)'),
-    willow: pureInk ? 'rgba(84, 80, 72, 0.32)' : (freeze ? 'rgba(88, 106, 98, 0.34)' : 'rgba(84, 118, 82, 0.38)'),
-    foliageInk: 'rgba(38, 46, 36, 0.44)',
-    water: freeze
-      ? 'rgba(218, 230, 236, 0.78)'
-      : (pureInk ? 'rgba(148, 146, 138, 0.52)' : 'rgba(118, 158, 172, 0.58)'),
-    waterInk: pureInk ? 'rgba(68, 64, 58, 0.48)' : 'rgba(46, 88, 104, 0.54)',
-    farm: pureInk ? 'rgba(115, 110, 98, 0.12)' : (freeze ? 'rgba(130, 132, 122, 0.13)' : 'rgba(124, 144, 98, 0.17)'),
-    farmLine: 'rgba(74, 66, 54, 0.30)',
-    seal: 'rgba(168, 44, 34, 0.88)',
-    distFill: 'rgba(235, 225, 202, 0.54)',
-    distPalace: pureInk ? 'rgba(164, 52, 42, 0.15)' : 'rgba(164, 56, 44, 0.18)',
-    distMarket: pureInk ? 'rgba(92, 84, 70, 0.12)' : 'rgba(176, 132, 62, 0.17)',
-    distHi: 'rgba(178, 48, 36, 0.26)',
-  };
+  const P = _cpPalette({ night, pureInk, freeze });
+  const seed = _cpSeed(place);
+  const hw = layout.halfW * u;
+  const hh = layout.halfH * u;
 
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  const hw = layout.halfW * u;
-  const hh = layout.halfH * u;
+  // 1. Subtle Shan-Shui Cloud Mist Bands (운무) & Distant Ridge Frame (NO opaque circle over city!)
+  _cpDrawScrollMistFrame(ctx, cx, cy, hw, hh, u, P, seed, {
+    isMountain: layout.arch === 'mountain' || layout.isPass || layout.isGate,
+    isNomad: layout.isNomad,
+    isPort: layout.isPort || layout.arch === 'riverfort',
+  });
 
-  // 1. Soft hanji clearing halo (skips covering the real baked river on bridges & ports!)
-  const radBg = Math.max(hw, hh) * (layout.isBridge || layout.isPort ? 1.15 : 1.42);
-  const bgCenterY = layout.isPort ? cy - u * 1.15 : cy;
-  const bgGrad = ctx.createRadialGradient(cx, bgCenterY, radBg * 0.32, cx, bgCenterY, radBg);
-  bgGrad.addColorStop(0, layout.isBridge ? (night ? 'rgba(18,26,29,0.28)' : 'rgba(241,233,215,0.28)') : P.paperBg);
-  bgGrad.addColorStop(1, P.paperBgFade);
-  ctx.fillStyle = bgGrad;
-  ctx.beginPath();
-  ctx.arc(cx, bgCenterY, radBg, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 2. Clustered Organic Terraced Farmlands
+  // 2. Clustered Suburban Terraced Farmlands (hand-brushed 논이랑)
   if (layout.farms.length > 0) {
     ctx.save();
-    ctx.globalAlpha = alpha * 0.52;
+    ctx.globalAlpha = alpha * 0.72;
     for (const fm of layout.farms) {
       _cpDrawOrganicField(ctx, fm, toS, u, P);
     }
     ctx.restore();
   }
 
-  // 3. Water Features (seamlessly integrated with underlying 4K baked rivers — ZERO rectangular blue patches!)
-  if (['capital', 'garrison', 'citadel'].includes(layout.arch) && place.hasPlan) {
-    const moatPad = u * 0.62;
-    ctx.strokeStyle = P.water;
-    ctx.lineWidth = u * 0.54;
-    ctx.strokeRect(cx - hw - moatPad, cy - hh - moatPad, (hw + moatPad) * 2, (hh + moatPad) * 2);
-    ctx.strokeStyle = P.inkSoft;
-    ctx.lineWidth = 0.85;
-    ctx.strokeRect(cx - hw - moatPad - u * 0.27, cy - hh - moatPad - u * 0.27, (hw + moatPad + u * 0.27) * 2, (hh + moatPad + u * 0.27) * 2);
+  // 3. Watercolor Moats, Inner Rivers, Brooks & Canals (100% Hwacheong watercolor — ZERO straight blue pipes!)
+  if (['capital', 'garrison', 'citadel'].includes(layout.arch) && place.hasPlan && layout.wallPoly) {
+    const moatScale = 1.13;
+    const moatPts = layout.wallPoly.map(([wx, wy]) => toS(wx * moatScale, wy * moatScale));
+    _cpWatercolorStream(ctx, moatPts, Math.max(5.5, u * 0.58), P, { closed: true, seed: seed + 13 });
   }
 
   if (layout.arch === 'capital') {
-    const canalX = cx + 2.35 * u;
-    ctx.fillStyle = P.water;
-    ctx.fillRect(canalX - u * 0.34, cy - hh - u * 1.4, u * 0.68, hh * 2 + u * 2.8);
-    ctx.strokeStyle = P.waterInk;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(canalX - u * 0.34, cy - hh - u * 1.4); ctx.lineTo(canalX - u * 0.34, cy + hh + u * 1.4);
-    ctx.moveTo(canalX + u * 0.34, cy - hh - u * 1.4); ctx.lineTo(canalX + u * 0.34, cy + hh + u * 1.4);
-    ctx.stroke();
-    [-2.4, 0, 2.7].forEach((by) => {
-      const sy = cy + by * u;
-      ctx.fillStyle = P.paperBg;
+    const canalPts = [
+      toS(2.18, -layout.halfH - 1.5),
+      toS(2.42, -2.5),
+      toS(2.26, 0.2),
+      toS(2.46, 2.8),
+      toS(2.24, layout.halfH + 1.5),
+    ];
+    _cpWatercolorStream(ctx, canalPts, Math.max(6.0, u * 0.66), P, { closed: false, seed: seed + 17 });
+    // Three arched stone bridges (내천 삼교)
+    [-2.4, 0.1, 2.7].forEach((by, bi) => {
+      const [bx, bsy] = toS(2.34, by);
+      ctx.save();
+      if (!P.night) ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = P.wallStone;
       ctx.strokeStyle = P.ink;
-      ctx.lineWidth = 1.2;
-      ctx.fillRect(canalX - u * 0.48, sy - u * 0.22, u * 0.96, u * 0.44);
-      ctx.strokeRect(canalX - u * 0.48, sy - u * 0.22, u * 0.96, u * 0.44);
+      ctx.lineWidth = Math.max(0.95, u * 0.072);
+      ctx.beginPath();
+      ctx.moveTo(bx - u * 0.48, bsy + u * 0.16);
+      ctx.quadraticCurveTo(bx, bsy - u * 0.22, bx + u * 0.48, bsy + u * 0.16);
+      ctx.lineTo(bx + u * 0.48, bsy + u * 0.34);
+      ctx.quadraticCurveTo(bx, bsy - u * 0.02, bx - u * 0.48, bsy + u * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     });
-  } else if (layout.isPort) {
-    // Organic stone quay embankment + feathered ink water ripple strokes over the REAL baked river!
+  } else if (layout.isPort || layout.arch === 'riverfort') {
+    // Hand-inked curved stone river embankment + flowing Hwacheong river ripples over live river water
+    const qy = layout.arch === 'riverfort' ? 1.85 : 1.62;
     strokeHandInked(ctx, [
-      [cx - hw * 1.05, cy + u * 1.65],
-      [cx - hw * 0.38, cy + u * 1.50],
-      [cx + hw * 0.34, cy + u * 1.72],
-      [cx + hw * 1.05, cy + u * 1.58],
-    ], { width: Math.max(1.7, u * 0.15), color: P.ink, wobble: 0.35, seed: _cpSeed(place) + 4 });
-    // Subtle hand-brushed river ripple lines below the quay
-    ctx.strokeStyle = P.waterInk;
-    ctx.lineWidth = Math.max(0.6, u * 0.045);
+      toS(-layout.halfW * 1.04, qy + 0.05),
+      toS(-layout.halfW * 0.36, qy - 0.12),
+      toS(layout.halfW * 0.34, qy + 0.08),
+      toS(layout.halfW * 1.04, qy - 0.04),
+    ], { width: Math.max(1.6, u * 0.13), color: P.ink, wobble: 0.45, seed: seed + 4, multiply: !P.night, night: P.night });
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = P.waterEdge;
+    ctx.lineWidth = Math.max(0.55, u * 0.042);
     ctx.beginPath();
     for (let r = 0; r < 4; r++) {
-      const ry = cy + u * (2.15 + r * 0.52);
-      const rx0 = cx - hw * (0.88 - r * 0.12);
-      const rx1 = cx + hw * (0.86 - r * 0.10);
-      ctx.moveTo(rx0, ry);
-      ctx.quadraticCurveTo(cx, ry + u * 0.14 * (r % 2 === 0 ? 1 : -1), rx1, ry);
+      const [rx0, ry0] = toS(-layout.halfW * (0.86 - r * 0.10), qy + 0.55 + r * 0.50);
+      const [rx1, ry1] = toS(layout.halfW * (0.86 - r * 0.10), qy + 0.55 + r * 0.50);
+      ctx.moveTo(rx0, ry0);
+      ctx.quadraticCurveTo(cx, ry0 + u * 0.14 * (r % 2 === 0 ? 1 : -1), rx1, ry1);
     }
     ctx.stroke();
+    ctx.restore();
   } else if (layout.arch === 'village_watermill') {
-    // Gently curving feathered millrace brook (fades seamlessly into paper at both ends!)
     const brookPts = [];
     for (let x = -5.6; x <= 5.6; x += 1.4) {
       brookPts.push(toS(x, -0.36 * x + 0.22 + Math.sin(x * 0.48) * 0.22));
     }
-    const p0 = brookPts[0], pN = brookPts[brookPts.length - 1];
-    const grad = ctx.createLinearGradient(p0[0], p0[1], pN[0], pN[1]);
-    grad.addColorStop(0, 'rgba(118,158,172,0)');
-    grad.addColorStop(0.16, P.water);
-    grad.addColorStop(0.84, P.water);
-    grad.addColorStop(1, 'rgba(118,158,172,0)');
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = Math.max(3.6, u * 0.58);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    brookPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.stroke();
-
-    // Delicate wooden footbridge crossing the brook
-    const [bx, by] = toS(-0.28, 0.32);
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate(-0.36);
-    ctx.fillStyle = P.thatch;
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = 0.9;
-    ctx.fillRect(-u * 0.24, -u * 0.42, u * 0.48, u * 0.84);
-    ctx.strokeRect(-u * 0.24, -u * 0.42, u * 0.48, u * 0.84);
-    ctx.restore();
+    _cpWatercolorStream(ctx, brookPts, Math.max(4.5, u * 0.54), P, { closed: false, seed: seed + 25 });
+  } else if (layout.arch === 'dunjeon') {
+    _cpWatercolorStream(ctx, [
+      toS(-layout.halfW * 1.15, layout.halfH * 0.38),
+      toS(-1.5, layout.halfH * 0.32),
+      toS(1.8, layout.halfH * 0.42),
+      toS(layout.halfW * 1.15, layout.halfH * 0.36),
+    ], Math.max(3.6, u * 0.34), P, { closed: false, seed: seed + 29 });
   } else if (layout.isBridge) {
-    // Delicate ink water ripple wakes flowing cleanly on top of the REAL baked 4K river!
-    ctx.strokeStyle = P.waterInk;
-    ctx.lineWidth = Math.max(0.65, u * 0.048);
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = P.waterEdge;
+    ctx.lineWidth = Math.max(0.60, u * 0.046);
     ctx.beginPath();
     for (const rx of [-1.05, -0.35, 0.40, 1.05]) {
       const [x0, y0] = toS(rx, -2.9);
-      const [xm, ym] = toS(rx + 0.14, 0);
+      const [xm, ym] = toS(rx + 0.16, 0);
       const [x1, y1] = toS(rx, 2.9);
       ctx.moveTo(x0, y0);
       ctx.quadraticCurveTo(xm, ym, x1, y1);
     }
     ctx.stroke();
-  } else if (layout.arch === 'dunjeon') {
-    ctx.fillStyle = P.water;
-    ctx.fillRect(cx - hw * 1.12, cy + hh * 0.36, hw * 2.24, u * 0.30);
-    ctx.strokeStyle = P.waterInk;
-    ctx.lineWidth = 0.72;
-    ctx.strokeRect(cx - hw * 1.12, cy + hh * 0.36, hw * 2.24, u * 0.30);
+    ctx.restore();
   }
 
-  // 4. Approach Roads, Imperial Post-Roads (관도), Village Alleys (안길) & Plazas
-  if (layout.isRelay) {
-    const roadY = cy;
-    // Feathered imperial post road extending gracefully east & west
-    const rGrad = ctx.createLinearGradient(cx - hw * 1.55, roadY, cx + hw * 1.55, roadY);
-    rGrad.addColorStop(0, 'rgba(164,140,102,0)');
-    rGrad.addColorStop(0.14, P.road);
-    rGrad.addColorStop(0.86, P.road);
-    rGrad.addColorStop(1, 'rgba(164,140,102,0)');
-    ctx.fillStyle = rGrad;
-    ctx.fillRect(cx - hw * 1.55, roadY - u * 0.46, hw * 3.1, u * 0.92);
-    strokeHandInked(ctx, _cpSubdividePoly([[cx - hw * 1.32, roadY - u * 0.46], [cx + hw * 1.32, roadY - u * 0.46]], false, 5), { width: Math.max(0.75, u * 0.045), color: P.roadEdge, wobble: 0.32, seed: _cpSeed(place) + 21 });
-    strokeHandInked(ctx, _cpSubdividePoly([[cx - hw * 1.32, roadY + u * 0.46], [cx + hw * 1.32, roadY + u * 0.46]], false, 5), { width: Math.max(0.75, u * 0.045), color: P.roadEdge, wobble: 0.32, seed: _cpSeed(place) + 22 });
-    // Cross lane connecting 역관 (north) & 주막 거리 (south)
-    ctx.fillStyle = P.road;
-    ctx.fillRect(cx - u * 0.26, cy - hh * 0.80, u * 0.52, hh * 1.66);
-    ctx.fillStyle = P.yard;
+  // 4. Organic Hand-Brushed Earth Roads, Post-Roads & Alleys (NO straight ruler fillRects!)
+  const drawRoadWash = (pts, rw, rSeed) => {
+    const sub = _cpSubdividePoly(pts, false, 4);
+    const jPts = _cpJitterPts(sub, Math.min(2.6, rw * 0.16), rSeed, false);
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = P.earthWash;
+    ctx.lineWidth = rw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.ellipse(cx - u * 0.45, cy + u * 0.12, u * 1.0, u * 0.68, 0, 0, Math.PI * 2);
-    ctx.fill();
+    jPts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+    ctx.stroke();
+    ctx.restore();
+    // Delicate broken brush wheel-rut / roadside edge hints
+    strokeHandInked(ctx, jPts, { width: Math.max(0.48, u * 0.032), color: P.inkFaint, wobble: 0.55, seed: rSeed + 5, multiply: !P.night, night: P.night });
+  };
+
+  if (layout.isRelay) {
+    drawRoadWash([toS(-layout.halfW * 1.45, 0.06), toS(-1.8, -0.05), toS(1.8, 0.05), toS(layout.halfW * 1.45, -0.04)], Math.max(6.0, u * 0.84), seed + 61);
+    drawRoadWash([toS(0, -layout.halfH * 0.82), toS(0.06, layout.halfH * 0.86)], Math.max(3.8, u * 0.46), seed + 63);
   } else if (layout.isVillage) {
     const lanePts = [];
     for (let x = -layout.halfW * 1.18; x <= layout.halfW * 1.18; x += 1.0) {
       lanePts.push(toS(x, Math.sin(x * 0.55) * 0.45));
     }
-    ctx.strokeStyle = P.road;
-    ctx.lineWidth = Math.max(3.8, u * 0.52);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    lanePts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.stroke();
-
-    const lane2 = [toS(-0.4, -layout.halfH * 1.08), toS(-0.55, -0.35), toS(-0.2, 1.35), toS(0.35, layout.halfH * 1.08)];
-    ctx.lineWidth = Math.max(2.8, u * 0.36);
-    ctx.beginPath();
-    lane2.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.stroke();
-
-    const [plx, ply] = toS(-0.38, -0.38);
-    ctx.fillStyle = P.yard;
-    ctx.beginPath();
-    ctx.ellipse(plx, ply, u * 0.98, u * 0.74, 0.15, 0, Math.PI * 2);
-    ctx.fill();
+    drawRoadWash(lanePts, Math.max(4.0, u * 0.48), seed + 65);
+    drawRoadWash([toS(-0.4, -layout.halfH * 1.05), toS(-0.55, -0.35), toS(-0.18, 1.35), toS(0.35, layout.halfH * 1.05)], Math.max(3.0, u * 0.34), seed + 67);
   } else if (layout.isNomad) {
-    ctx.strokeStyle = P.road;
-    ctx.lineWidth = Math.max(2.8, u * 0.40);
-    ctx.lineCap = 'round';
     for (const ang of [Math.PI * 0.48, Math.PI * 1.12, -Math.PI * 0.15]) {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.quadraticCurveTo(
-        cx + Math.cos(ang + 0.12) * hw * 0.65,
-        cy + Math.sin(ang + 0.12) * hh * 0.65,
-        cx + Math.cos(ang) * hw * 1.25,
-        cy + Math.sin(ang) * hh * 1.25
-      );
-      ctx.stroke();
+      drawRoadWash([
+        [cx, cy],
+        [cx + Math.cos(ang + 0.12) * hw * 0.65, cy + Math.sin(ang + 0.12) * hh * 0.65],
+        [cx + Math.cos(ang) * hw * 1.22, cy + Math.sin(ang) * hh * 1.22],
+      ], Math.max(2.8, u * 0.34), seed + Math.round(ang * 10));
     }
-    // Dry steppe grass wisps scattered around the nomad ordo
-    const sRng = makeRng(_cpSeed(place) + 801);
-    ctx.strokeStyle = P.foliageInk;
-    ctx.lineWidth = Math.max(0.55, u * 0.04);
-    ctx.beginPath();
-    for (let i = 0; i < 18; i++) {
-      const a = sRng() * Math.PI * 2;
-      const d = (4.6 + sRng() * 2.2) * u;
-      const gx = cx + Math.cos(a) * d;
-      const gy = cy + Math.sin(a) * d * 0.88;
-      ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + u * 0.15, gy - u * 0.22, gx + u * 0.32, gy - u * 0.28);
-      ctx.moveTo(gx + u * 0.12, gy + u * 0.04); ctx.quadraticCurveTo(gx + u * 0.26, gy - u * 0.14, gx + u * 0.42, gy - u * 0.18);
-    }
-    ctx.stroke();
-  } else if (layout.isBridge) {
-    const [ax0, ay0] = toS(-layout.halfW * 1.22, 0);
-    const [ax1, ay1] = toS(layout.halfW * 1.22, 0);
-    ctx.strokeStyle = P.road;
-    ctx.lineWidth = Math.max(4.8, u * 0.72);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay1);
-    ctx.stroke();
-  } else if (layout.isPass) {
-    const leftCliff = [toS(-5.4, -4.2), toS(-2.2, -3.0), toS(-1.3, -0.4), toS(-2.1, 2.4), toS(-5.0, 4.2)];
-    const rightCliff = [toS(5.4, -4.2), toS(2.1, -2.7), toS(1.3, 0.3), toS(2.3, 2.8), toS(5.0, 4.2)];
-    for (const cliff of [leftCliff, rightCliff]) {
-      strokeBrushLine(ctx, cliff, { width: Math.max(2.0, u * 0.18), color: P.wallStroke, wobble: 0.9, taper: true, seed: _cpSeed(place) + 33, multiply: !night, night });
-    }
+    // Dry steppe grass wisps (초원 억새 붓선)
+    const sRng = makeRng(seed + 801);
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
     ctx.strokeStyle = P.inkSoft;
-    ctx.lineWidth = Math.max(0.7, u * 0.05);
+    ctx.lineWidth = Math.max(0.50, u * 0.036);
     ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const ly = -3.4 + i * 1.35;
-      const [lx0, ly0] = toS(-1.8, ly);
-      const [lx1, ly1] = toS(-4.6, ly + 0.55);
+    for (let i = 0; i < 22; i++) {
+      const a = sRng() * Math.PI * 2;
+      const d = (4.4 + sRng() * 2.4) * u;
+      const gx = cx + Math.cos(a) * d;
+      const gy = cy + Math.sin(a) * d * 0.86;
+      ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + u * 0.15, gy - u * 0.22, gx + u * 0.32, gy - u * 0.28);
+      ctx.moveTo(gx + u * 0.10, gy + u * 0.04); ctx.quadraticCurveTo(gx + u * 0.25, gy - u * 0.15, gx + u * 0.42, gy - u * 0.18);
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (layout.isBridge) {
+    drawRoadWash([toS(-layout.halfW * 1.22, 0), toS(layout.halfW * 1.22, 0)], Math.max(5.0, u * 0.68), seed + 69);
+  } else if (layout.isPass) {
+    // Dramatic sheer mountain cliff escarpments flanking the winding pass trail
+    const leftCliff = [toS(-5.4, -4.2), toS(-2.2, -3.0), toS(-1.35, -0.4), toS(-2.1, 2.4), toS(-5.0, 4.2)];
+    const rightCliff = [toS(5.4, -4.2), toS(2.1, -2.7), toS(1.35, 0.3), toS(2.3, 2.8), toS(5.0, 4.2)];
+    for (const cliff of [leftCliff, rightCliff]) {
+      strokeBrushLine(ctx, cliff, { width: Math.max(2.0, u * 0.17), color: P.ink, wobble: 0.9, taper: true, seed: seed + 33, multiply: !P.night, night: P.night });
+    }
+    ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = P.inkSoft;
+    ctx.lineWidth = Math.max(0.65, u * 0.045);
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const ly = -3.4 + i * 1.15;
+      const [lx0, ly0] = toS(-1.8, ly); const [lx1, ly1] = toS(-4.6, ly + 0.55);
       ctx.moveTo(lx0, ly0); ctx.lineTo(lx1, ly1);
-      const [rx0, ry0] = toS(1.8, ly);
-      const [rx1, ry1] = toS(4.6, ly + 0.55);
+      const [rx0, ry0] = toS(1.8, ly); const [rx1, ry1] = toS(4.6, ly + 0.55);
       ctx.moveTo(rx0, ry0); ctx.lineTo(rx1, ry1);
     }
     ctx.stroke();
-    const trail = [toS(0.3, -4.8), toS(-0.55, -2.4), toS(0.50, -0.2), toS(-0.42, 2.1), toS(0.35, 4.8)];
-    ctx.strokeStyle = P.road;
-    ctx.lineWidth = Math.max(4.2, u * 0.58);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    trail.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.stroke();
-    strokeHandInked(ctx, trail, { width: Math.max(0.9, u * 0.06), color: P.inkMid, dash: [5, 4], seed: _cpSeed(place) + 39 });
+    ctx.restore();
+    drawRoadWash([toS(0.3, -4.8), toS(-0.55, -2.4), toS(0.50, -0.2), toS(-0.42, 2.1), toS(0.35, 4.8)], Math.max(4.0, u * 0.50), seed + 71);
+  } else if (layout.arch === 'mountain') {
+    // Winding mountain fortress approach trail entering strictly through South gate (ZERO piercing E-W crossbars!)
+    drawRoadWash([toS(0.08, -2.5), toS(-0.22, -0.3), toS(0.18, 2.2), toS(0.0, layout.halfH + 1.5)], Math.max(3.8, u * 0.44), seed + 72);
+  } else if (layout.arch === 'riverfort') {
+    // North gate road leading down to south waterfront quay (ZERO piercing E-W crossbars!)
+    drawRoadWash([toS(0.0, -layout.halfH - 0.9), toS(0.06, -0.5), toS(-0.04, 1.85)], Math.max(4.2, u * 0.48), seed + 74);
+  } else if (layout.isGate) {
+    // Single East-West imperial pass road running cleanly through the triple canyon gates!
+    drawRoadWash([toS(-layout.halfW - 1.35, 0.04), toS(-1.8, -0.04), toS(1.8, 0.04), toS(layout.halfW + 1.35, -0.02)], Math.max(5.2, u * 0.62), seed + 76);
   } else {
-    // Classic East Asian axial avenues & ward grid (stopping cleanly at the quay for ports!)
-    const maxRoadY = layout.isPort ? u * 1.55 : hh + u * 1.05;
-    ctx.fillStyle = P.road;
-    ctx.fillRect(cx - hw - u * 1.05, cy - u * 0.28, hw * 2 + u * 2.1, u * 0.56);
-    ctx.fillRect(cx - u * 0.28, cy - hh - u * 1.05, u * 0.56, hh + u * 1.05 + maxRoadY);
-
-    ctx.strokeStyle = P.roadEdge;
-    ctx.lineWidth = Math.max(0.55, u * 0.04);
-    for (let gx = -Math.floor(layout.halfW - 1); gx <= Math.floor(layout.halfW - 1); gx += 1.65) {
-      if (Math.abs(gx) < 0.5) continue;
-      ctx.beginPath();
-      ctx.moveTo(cx + gx * u, cy - hh * 0.90);
-      ctx.lineTo(cx + gx * u, cy + (layout.isPort ? u * 1.48 : hh * 0.90));
-      ctx.stroke();
-    }
-    for (let gy = -Math.floor(layout.halfH - 1); gy <= Math.floor(layout.halfH - 1); gy += 1.65) {
-      if (Math.abs(gy) < 0.5 || (layout.isPort && gy > 1.35)) continue;
-      ctx.beginPath();
-      ctx.moveTo(cx - hw * 0.90, cy + gy * u);
-      ctx.lineTo(cx + hw * 0.90, cy + gy * u);
-      ctx.stroke();
-    }
-  }
-
-  // 5. Contextual Special Props (under roofs/trees)
-  for (const prop of layout.props) {
-    if (prop.type === 'guardian_tree') continue;
-    _cpDrawSpecialProp(ctx, prop, toS, u, P);
-  }
-
-  // 6. Dense Traditional Tile-Roof Courtyard Compounds, Thatched Cottages & Felt Yurts
-  for (const h of layout.houses) {
-    const [hx, hy] = toS(h.x, h.y);
-    if (h.thatched) {
-      _cpDrawThatchedHouse(ctx, hx, hy, h.w * u, h.h * u, h.rot + rotWorld, P, {
-        shape: h.shape,
-        yard: h.yard,
-      });
-    } else {
-      _cpDrawTileRoof(ctx, hx, hy, h.w * u, h.h * u, h.rot + rotWorld, P, {
-        shape: h.shape,
-        hasTree: h.hasTree,
-        seed: h.seed,
+    // Organic East Asian axial avenues (십자 관도)
+    const maxY = layout.isPort ? 1.55 : layout.halfH + 1.05;
+    drawRoadWash([toS(-layout.halfW - 1.05, 0.04), toS(-1.5, -0.04), toS(1.6, 0.04), toS(layout.halfW + 1.05, -0.02)], Math.max(4.8, u * 0.56), seed + 73);
+    drawRoadWash([toS(-0.04, -layout.halfH - 1.05), toS(0.05, 0), toS(-0.03, maxY)], Math.max(4.8, u * 0.56), seed + 75);
+    const alleyCoords = [-2.1, 2.1];
+    for (const ax of alleyCoords) {
+      if (Math.abs(ax) >= layout.halfW - 0.8) continue;
+      strokeHandInked(ctx, [toS(ax, -layout.halfH * 0.80), toS(ax + 0.08, layout.isPort ? 1.30 : layout.halfH * 0.80)], {
+        width: Math.max(0.45, u * 0.030), color: P.inkFaint, wobble: 0.5, seed: seed + Math.round(ax * 13), multiply: !P.night, night: P.night,
       });
     }
   }
 
-  for (const yrt of layout.yurts) {
-    const [yx, yy] = toS(yrt.x, yrt.y);
-    _cpDrawYurtTopDown(ctx, yx, yy, yrt.r * u, P, yrt.chief, yrt.seed);
+  // 5. Rear (North/Side) Fortification Wall Pass — drawn BEFORE interior buildings!
+  const wallScreenPts = layout.wallPoly ? layout.wallPoly.map(([wx, wy]) => toS(wx, wy)) : null;
+  const wallSplitY = cy + hh * 0.55;
+  if (layout.isWalled && wallScreenPts) {
+    _cpDrawObliqueWallPoly(ctx, wallScreenPts, u, P, {
+      closed: true,
+      wallHeight: place.tier === 1 ? 0.50 : 0.42,
+      seed: seed + 101,
+      battlements: true,
+      cliffSlopes: layout.arch === 'mountain',
+      layerFilter: 'rear',
+      splitY: wallSplitY,
+    });
+    // Inner Palace Wall (내성) for dual-walled capital 상원경!
+    if (layout.arch === 'capital') {
+      const innerPts = [
+        toS(-2.55, -4.55), toS(2.05, -4.55), toS(2.05, -1.25), toS(-2.55, -1.25),
+      ];
+      _cpDrawObliqueWallPoly(ctx, innerPts, u, P, {
+        closed: true, wallHeight: 0.36, seed: seed + 113, battlements: true,
+      });
+    }
+  } else if (layout.isPalisade && wallScreenPts) {
+    _cpDrawObliquePalisade(ctx, wallScreenPts, u, P, { closed: true, seed: seed + 107 });
+  } else if (layout.isGate) {
+    // Authentic layered mist-base mountain escarpments flanking the canyon pass (North & South)
+    const [ncx, ncy] = toS(0, -4.75);
+    const [scx, scy] = toS(0, 4.95);
+    _cpDrawMistHill(ctx, ncx - u * 2.2, ncy, u * 3.6, u * 1.45, u, P, seed + 121);
+    _cpDrawMistHill(ctx, ncx + u * 2.0, ncy + u * 0.15, u * 3.4, u * 1.35, u, P, seed + 123);
+    _cpDrawMistHill(ctx, scx - u * 2.1, scy, u * 3.6, u * 1.35, u, P, seed + 125);
+    _cpDrawMistHill(ctx, scx + u * 2.1, scy + u * 0.1, u * 3.4, u * 1.30, u, P, seed + 127);
+    // Triple solid stone curtain walls spanning the canyon throat
+    for (const gx of [-1.25, 0, 1.25]) {
+      _cpDrawObliqueWallPoly(ctx, [toS(gx, -4.15), toS(gx, -0.68)], u, P, { closed: false, wallHeight: 0.44, seed: seed + Math.round(gx * 20) + 130, battlements: false });
+      _cpDrawObliqueWallPoly(ctx, [toS(gx, 0.68), toS(gx, 4.15)], u, P, { closed: false, wallHeight: 0.44, seed: seed + Math.round(gx * 20) + 135, battlements: false });
+    }
+  } else if (layout.isRelay) {
+    const relayWall = [
+      toS(-layout.halfW * 0.90, -0.52),
+      toS(-layout.halfW * 0.90, -layout.halfH * 0.84),
+      toS(layout.halfW * 0.90, -layout.halfH * 0.84),
+      toS(layout.halfW * 0.90, -0.52),
+    ];
+    _cpDrawObliqueWallPoly(ctx, relayWall, u, P, { closed: false, wallHeight: 0.30, seed: seed + 141, battlements: false });
   }
 
-  // 7. Architectural Bridge Deck Span
+  // 6. Moored Wooden River Boats (drawn in water before waterfront quays/buildings)
+  for (const b of layout.boats) {
+    const [bx, by] = toS(b.x, b.y);
+    _cpDrawInkBoat(ctx, bx, by, b.len * u, b.ang + rotWorld, b.raft, P);
+  }
+
+  // 7. Architectural Bridge Deck Span (hand-inked arched stone/wooden bridge)
   if (layout.isBridge) {
     ctx.save();
+    if (!P.night) ctx.globalCompositeOperation = 'multiply';
     ctx.translate(cx, cy);
     ctx.rotate(rotWorld);
-    const spanW = u * 4.3;
-    const deckH = u * 0.96;
-    ctx.fillStyle = P.wallFill;
+    const spanW = u * 4.4;
+    const deckH = u * 0.92;
+    ctx.fillStyle = P.wallFace;
     ctx.strokeStyle = P.ink;
-    ctx.lineWidth = Math.max(1.0, u * 0.08);
-    for (const px of [-u * 1.12, 0, u * 1.12]) {
+    ctx.lineWidth = Math.max(0.95, u * 0.072);
+    for (const px of [-u * 1.15, 0, u * 1.15]) {
       ctx.beginPath();
-      ctx.moveTo(px - u * 0.18, -deckH * 0.5);
-      ctx.lineTo(px, -deckH * 0.95);
-      ctx.lineTo(px + u * 0.18, -deckH * 0.5);
-      ctx.lineTo(px + u * 0.18, deckH * 0.5);
-      ctx.lineTo(px, deckH * 0.92);
-      ctx.lineTo(px - u * 0.18, deckH * 0.5);
+      ctx.moveTo(px - u * 0.17, -deckH * 0.48);
+      ctx.lineTo(px, -deckH * 0.94);
+      ctx.lineTo(px + u * 0.17, -deckH * 0.48);
+      ctx.lineTo(px + u * 0.17, deckH * 0.50);
+      ctx.lineTo(px, deckH * 0.90);
+      ctx.lineTo(px - u * 0.17, deckH * 0.50);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
-    ctx.fillStyle = layout.arch === 'bridge_stone' ? P.yard : P.thatch;
-    ctx.strokeStyle = P.wallStroke;
-    ctx.lineWidth = Math.max(1.6, u * 0.13);
-    ctx.fillRect(-spanW * 0.5, -deckH * 0.5, spanW, deckH);
-    ctx.strokeRect(-spanW * 0.5, -deckH * 0.5, spanW, deckH);
+    ctx.fillStyle = layout.arch === 'bridge_stone' ? P.wallStone : P.woodWash;
+    ctx.beginPath();
+    ctx.moveTo(-spanW * 0.5, -deckH * 0.42);
+    ctx.quadraticCurveTo(0, -deckH * 0.62, spanW * 0.5, -deckH * 0.42);
+    ctx.lineTo(spanW * 0.5, deckH * 0.48);
+    ctx.quadraticCurveTo(0, deckH * 0.30, -spanW * 0.5, deckH * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
     ctx.strokeStyle = P.inkMid;
-    ctx.lineWidth = 0.7;
+    ctx.lineWidth = 0.62;
     const segs = layout.arch === 'bridge_stone' ? 10 : 16;
     ctx.beginPath();
     for (let i = 1; i < segs; i++) {
       const lx = -spanW * 0.5 + (spanW * i) / segs;
-      ctx.moveTo(lx, -deckH * 0.48); ctx.lineTo(lx, deckH * 0.48);
+      ctx.moveTo(lx, -deckH * 0.46); ctx.lineTo(lx, deckH * 0.42);
     }
     ctx.stroke();
-    _cpDrawTileBlock(ctx, -spanW * 0.54, 0, u * 0.62, deckH * 1.35, P, P.seal, P.roofHi);
     ctx.restore();
+    const [bpx, bpy] = toS(-2.35, -0.15);
+    _cpObliqueTileBuilding(ctx, bpx, bpy, u * 0.96, u * 0.72, P, { darkRoof: true, seed: seed + 161 });
   }
 
-  // 8. Fortification Ramparts, Barbicans, Crisp Timber Palisades (목책), or Stone Relay Walls (역관 석담)
-  if (layout.isWalled) {
-    const wallW = Math.max(2.2, u * (place.tier === 1 ? 0.28 : 0.22));
-    ctx.strokeStyle = P.wallFill;
-    ctx.lineWidth = wallW;
-    ctx.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2);
+  // 8. Unified Painter's Algorithm (North -> South Y-Sorted Draw Queue!)
+  const drawItems = [];
 
-    ctx.strokeStyle = P.wallStroke;
-    ctx.lineWidth = Math.max(0.95, u * 0.058);
-    ctx.strokeRect(cx - hw - wallW * 0.45, cy - hh - wallW * 0.45, hw * 2 + wallW * 0.9, hh * 2 + wallW * 0.9);
-    ctx.strokeRect(cx - hw + wallW * 0.45, cy - hh + wallW * 0.45, hw * 2 - wallW * 0.9, hh * 2 - wallW * 0.9);
-
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
-      const tx = cx + sx * hw, ty = cy + sy * hh;
-      const tr = u * (place.tier === 1 ? 0.36 : 0.28);
-      _cpDrawTileBlock(ctx, tx, ty, tr * 2, tr * 2, P, P.wallFill, P.roofHi);
+  for (const d of layout.districts) {
+    const [, sy] = toS(d.rx, d.ry);
+    drawItems.push({
+      sortY: sy,
+      draw: () => _cpDrawDistrictScene(ctx, d, toS, u, P, layout, place, seed + _cpHashStr(d.id)),
     });
-
-    const gates = [
-      { x: cx, y: cy - hh, start: Math.PI, end: 0, rot: 0 },
-      { x: cx, y: cy + hh, start: 0, end: Math.PI, rot: 0 },
-      { x: cx - hw, y: cy, start: Math.PI * 0.5, end: Math.PI * 1.5, rot: Math.PI * 0.5 },
-      { x: cx + hw, y: cy, start: -Math.PI * 0.5, end: Math.PI * 0.5, rot: Math.PI * 0.5 },
-    ];
-    gates.forEach((g) => {
-      ctx.beginPath();
-      ctx.arc(g.x, g.y, u * (place.tier === 1 ? 0.68 : 0.52), g.start, g.end);
-      ctx.strokeStyle = P.wallStroke;
-      ctx.lineWidth = Math.max(1.8, u * 0.14);
-      ctx.stroke();
-      _cpDrawTileRoof(ctx, g.x, g.y, u * 0.72, u * 0.44, g.rot, P, { fill: P.seal, ridgeCol: P.roofHi });
-    });
-  } else if (layout.isGate) {
-    [-1.1, 0, 1.1].forEach((ox, idx) => {
-      const gx = cx + ox * u;
-      ctx.strokeStyle = P.wallStroke;
-      ctx.lineWidth = idx === 1 ? Math.max(3.0, u * 0.32) : Math.max(1.9, u * 0.20);
-      ctx.beginPath();
-      ctx.moveTo(gx, cy - hh); ctx.lineTo(gx, cy - u * 0.45);
-      ctx.moveTo(gx, cy + u * 0.45); ctx.lineTo(gx, cy + hh);
-      ctx.stroke();
-      _cpDrawTileRoof(ctx, gx, cy, u * 0.54, u * 0.88, 0, P, { fill: P.seal, ridgeCol: P.roofHi });
-    });
-  } else if (layout.isPalisade) {
-    // Crisp subdivided timber palisade rectangle (no oval ballooning!) with corner watch-posts
-    const corners = [
-      [cx - hw, cy - hh * 0.90], [cx + hw, cy - hh * 0.90],
-      [cx + hw, cy + hh * 0.90], [cx - hw, cy + hh * 0.90],
-    ];
-    const pts = _cpSubdividePoly(corners, true, 5);
-    strokeHandInked(ctx, pts, { width: Math.max(1.8, u * 0.14), color: P.wallStroke, dash: [4.5, 2.2], wobble: 0.35, closed: true, seed: _cpSeed(place) + 9 });
-    corners.forEach(([tx, ty]) => {
-      _cpDrawTileBlock(ctx, tx, ty, u * 0.42, u * 0.42, P, P.wallFill, P.roofHi);
-    });
-    _cpDrawTileRoof(ctx, cx, cy + hh * 0.90, u * 0.68, u * 0.40, 0, P, { fill: P.seal, ridgeCol: P.roofHi });
-    if (layout.arch === 'dunjeon' || layout.arch === 'market') {
-      _cpDrawTileRoof(ctx, cx, cy - hh * 0.90, u * 0.64, u * 0.38, 0, P, { fill: P.roof, ridgeCol: P.roofHi });
-    }
-  } else if (layout.isRelay) {
-    // Crisp subdivided stone compound wall (역관 석담) wrapping the northern official quarter + corner stone posts
-    const corners = [
-      [cx - hw * 0.92, cy - u * 0.48],
-      [cx - hw * 0.92, cy - hh * 0.86],
-      [cx + hw * 0.92, cy - hh * 0.86],
-      [cx + hw * 0.92, cy - u * 0.48],
-    ];
-    const wallPts = _cpSubdividePoly(corners, false, 5);
-    strokeHandInked(ctx, wallPts, { width: Math.max(1.6, u * 0.13), color: P.wallStroke, wobble: 0.32, closed: false, seed: _cpSeed(place) + 17 });
-    // Tiny corner watch turrets on the north relay wall
-    _cpDrawTileBlock(ctx, cx - hw * 0.92, cy - hh * 0.86, u * 0.38, u * 0.38, P, P.wallFill, P.roofHi);
-    _cpDrawTileBlock(ctx, cx + hw * 0.92, cy - hh * 0.86, u * 0.38, u * 0.38, P, P.wallFill, P.roofHi);
-    // West & East Relay Gatehouse Pavilions straddling the Imperial Post Road (관도 역문)
-    _cpDrawTileRoof(ctx, cx - hw * 0.96, cy, u * 0.56, u * 1.18, 0, P, { fill: P.seal, ridgeCol: P.roofHi });
-    _cpDrawTileRoof(ctx, cx + hw * 0.96, cy, u * 0.56, u * 1.18, 0, P, { fill: P.seal, ridgeCol: P.roofHi });
   }
 
-  // 9. Organic Brushed Trees & Village Guardian Trees
+  for (const h of layout.houses) {
+    const [hx, hy] = toS(h.x, h.y);
+    drawItems.push({
+      sortY: hy,
+      draw: () => {
+        const pw = h.w * u, ph = h.h * u;
+        if (h.style === 'log') {
+          _cpObliqueLogCabin(ctx, hx, hy, pw, ph, P, h.seed);
+        } else if (h.style === 'thatch') {
+          _cpObliqueThatchHouse(ctx, hx, hy, pw, ph, P, { shape: h.shape, yard: h.yard, seed: h.seed });
+        } else if (h.shape === 'courtyard' || h.shape === 'U' || h.shape === 'L') {
+          _cpObliqueCourtyard(ctx, hx, hy, pw * 1.18, ph * 1.18, P, { shape: h.shape, hasTree: h.hasTree, seed: h.seed });
+        } else {
+          _cpObliqueTileBuilding(ctx, hx, hy, pw, ph, P, { seed: h.seed });
+        }
+      },
+    });
+  }
+
+  for (const yrt of layout.yurts) {
+    const [yx, yy] = toS(yrt.x, yrt.y);
+    drawItems.push({
+      sortY: yy,
+      draw: () => _cpObliqueYurt(ctx, yx, yy, yrt.r * u, P, yrt.chief, yrt.seed),
+    });
+  }
+
   for (const tr of layout.trees) {
     const [tx, ty] = toS(tr.x, tr.y);
-    _cpDrawInkTree(ctx, tx, ty, tr.r * u, P, tr.kind, tr.seed);
-  }
-  for (const prop of layout.props) {
-    if (prop.type === 'guardian_tree') {
-      _cpDrawSpecialProp(ctx, prop, toS, u, P);
-    }
+    drawItems.push({
+      sortY: ty,
+      draw: () => _cpObliqueInkTree(ctx, tx, ty, tr.r * u, P, tr.kind, tr.seed),
+    });
   }
 
-  // 10. Moored Wooden River Junks, Sampans & Log Rafts
-  for (const b of layout.boats) {
-    const [bx, by] = toS(b.x, b.y);
-    const bl = b.len * u, bw = bl * 0.32;
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate(b.ang + rotWorld);
-    if (b.raft) {
-      ctx.fillStyle = P.thatch;
-      ctx.strokeStyle = P.ink;
-      ctx.lineWidth = 0.85;
-      ctx.fillRect(-bl * 0.5, -bw * 0.7, bl, bw * 1.4);
-      ctx.strokeRect(-bl * 0.5, -bw * 0.7, bl, bw * 1.4);
-      ctx.beginPath();
-      ctx.moveTo(-bl * 0.5, 0); ctx.lineTo(bl * 0.5, 0);
-      ctx.moveTo(-bl * 0.2, -bw * 0.7); ctx.lineTo(-bl * 0.2, bw * 0.7);
-      ctx.moveTo(bl * 0.2, -bw * 0.7); ctx.lineTo(bl * 0.2, bw * 0.7);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = P.yurt;
-      ctx.strokeStyle = P.ink;
-      ctx.lineWidth = Math.max(0.8, u * 0.065);
-      ctx.beginPath();
-      ctx.moveTo(-bl * 0.5, 0);
-      ctx.quadraticCurveTo(0, -bw, bl * 0.5, 0);
-      ctx.quadraticCurveTo(0, bw, -bl * 0.5, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      if (bl >= 9) {
-        ctx.fillStyle = P.roof;
-        ctx.fillRect(-bl * 0.16, -bw * 0.42, bl * 0.32, bw * 0.84);
+  // Front (South) Fortification Wall Pass — sits cleanly in front of interior buildings, behind South Gatehouse!
+  if (layout.isWalled && wallScreenPts) {
+    drawItems.push({
+      sortY: cy + hh - 0.5,
+      draw: () => _cpDrawObliqueWallPoly(ctx, wallScreenPts, u, P, {
+        closed: true,
+        wallHeight: place.tier === 1 ? 0.50 : 0.42,
+        seed: seed + 101,
+        battlements: true,
+        cliffSlopes: layout.arch === 'mountain',
+        layerFilter: 'front',
+        splitY: wallSplitY,
+      }),
+    });
+  }
+
+  // Oblique Gatehouse Pavilions (2-tier 문루) + Delicate Stone Crescent Barbicans (옹성) + Corner Watchtowers (각루)
+  if (layout.isWalled && wallScreenPts) {
+    if (layout.arch === 'mountain') {
+      const sGate = wallScreenPts[Math.floor(wallScreenPts.length * 0.5)];
+      const nTower = wallScreenPts[0];
+      drawItems.push({
+        sortY: nTower[1],
+        draw: () => _cpObliqueTileBuilding(ctx, nTower[0], nTower[1], u * 0.96, u * 0.82, P, { doubleTier: true, darkRoof: true, seed: seed + 201 }),
+      });
+      drawItems.push({
+        sortY: sGate[1] + 2,
+        draw: () => _cpObliqueTileBuilding(ctx, sGate[0], sGate[1], u * 1.12, u * 0.88, P, { doubleTier: true, darkRoof: true, seed: seed + 203 }),
+      });
+    } else if (layout.arch === 'riverfort') {
+      const nGate = wallScreenPts[4];
+      drawItems.push({
+        sortY: nGate[1],
+        draw: () => _cpObliqueTileBuilding(ctx, nGate[0], nGate[1], u * 1.12, u * 0.88, P, { doubleTier: true, darkRoof: true, seed: seed + 205 }),
+      });
+      for (const idx of [0, 8]) {
+        const pt = wallScreenPts[idx];
+        drawItems.push({
+          sortY: pt[1],
+          draw: () => _cpObliqueTileBuilding(ctx, pt[0], pt[1], u * 0.82, u * 0.68, P, { darkRoof: true, seed: seed + 207 + idx }),
+        });
       }
-      ctx.strokeStyle = P.waterInk;
-      ctx.lineWidth = 0.6;
-      ctx.beginPath();
-      ctx.moveTo(-bl * 0.65, bw * 0.9);
-      ctx.quadraticCurveTo(0, bw * 1.35, bl * 0.65, bw * 0.9);
-      ctx.stroke();
+    } else {
+      for (const ci of [0, 2, 4, 6]) {
+        const [tx, ty] = wallScreenPts[ci];
+        drawItems.push({
+          sortY: ty,
+          draw: () => _cpObliqueTileBuilding(ctx, tx, ty, u * (place.tier === 1 ? 0.88 : 0.72), u * (place.tier === 1 ? 0.72 : 0.60), P, { darkRoof: true, seed: seed + 210 + ci }),
+        });
+      }
+      const gateSpecs = [
+        { pt: wallScreenPts[1], ox: 0, oy: -u * 0.14, start: Math.PI, end: 0, outer: 'north' },
+        { pt: wallScreenPts[5], ox: 0, oy: u * 0.24, start: 0, end: Math.PI, outer: 'south' },
+        { pt: wallScreenPts[7], ox: -u * 0.14, oy: 0, start: Math.PI * 0.5, end: Math.PI * 1.5, outer: 'west' },
+        { pt: wallScreenPts[3], ox: u * 0.14, oy: 0, start: -Math.PI * 0.5, end: Math.PI * 0.5, outer: 'east' },
+      ];
+      gateSpecs.forEach((g, gi) => {
+        const [gx, gy] = g.pt;
+        drawItems.push({
+          sortY: gy + 1,
+          draw: () => {
+            // Delicate oblique crescent stone barbican (옹성 — low stone curve, NEVER thick black wire!)
+            const rad = u * (place.tier === 1 ? 0.72 : 0.56);
+            const bx = gx + g.ox, by = gy + g.oy;
+            const arcPts = [];
+            for (let s = 0; s <= 8; s++) {
+              const a = g.start + (g.end - g.start) * (s / 8);
+              arcPts.push([bx + Math.cos(a) * rad, by + Math.sin(a) * rad * 0.62]);
+            }
+            if (g.outer === 'north') {
+              _cpDrawObliqueWallPoly(ctx, arcPts, u, P, { closed: false, wallHeight: 0.22, seed: seed + 220 + gi, battlements: false });
+              _cpObliqueTileBuilding(ctx, gx, gy, u * (place.tier === 1 ? 1.18 : 0.96), u * (place.tier === 1 ? 0.94 : 0.78), P, { doubleTier: place.tier === 1, darkRoof: true, seed: seed + 230 + gi });
+            } else {
+              _cpObliqueTileBuilding(ctx, gx, gy, u * (place.tier === 1 ? 1.18 : 0.96), u * (place.tier === 1 ? 0.94 : 0.78), P, { doubleTier: place.tier === 1, darkRoof: true, seed: seed + 230 + gi });
+              _cpDrawObliqueWallPoly(ctx, arcPts, u, P, { closed: false, wallHeight: 0.22, seed: seed + 220 + gi, battlements: false });
+            }
+          },
+        });
+      });
     }
-    ctx.restore();
+  } else if (layout.isGate) {
+    for (const gx of [-1.25, 0, 1.25]) {
+      const [px, py] = toS(gx, 0);
+      drawItems.push({
+        sortY: py,
+        draw: () => _cpObliqueTileBuilding(ctx, px, py, u * (gx === 0 ? 1.24 : 0.96), u * (gx === 0 ? 1.02 : 0.80), P, { doubleTier: gx === 0, darkRoof: true, seed: seed + 240 + Math.round(gx * 10) }),
+      });
+    }
+  } else if (layout.isPalisade && wallScreenPts) {
+    const [gx, gy] = wallScreenPts[5] || [cx, cy + hh * 0.92];
+    drawItems.push({
+      sortY: gy + 1,
+      draw: () => _cpObliqueTileBuilding(ctx, gx, gy, u * 0.92, u * 0.74, P, { darkRoof: true, seed: seed + 251 }),
+    });
+  } else if (layout.isRelay) {
+    for (const sx of [-layout.halfW * 0.92, layout.halfW * 0.92]) {
+      const [px, py] = toS(sx, 0);
+      drawItems.push({
+        sortY: py,
+        draw: () => _cpObliqueTileBuilding(ctx, px, py, u * 0.90, u * 0.78, P, { darkRoof: true, seed: seed + 260 + Math.round(sx) }),
+      });
+    }
   }
 
-  // 11. Named Interactive Interior Districts / Landmarks (canonical OR auto-synthesized!)
-  const districts = layout.districts;
-  for (const d of districts) {
+  // Sort strictly North -> South for authentic 2.5D overlapping depth!
+  drawItems.sort((a, b) => a.sortY - b.sortY);
+  for (let i = 0; i < drawItems.length; i++) {
+    drawItems[i].draw();
+  }
+
+  // 9. Paper-Soaked Hand-Brushed District Labels (+ Cinnabar Brush Brackets ONLY on Hover/Select!)
+  for (const d of layout.districts) {
     const [dx, dy] = toS(d.rx, d.ry);
     const dw = d.rw * u;
     const dh = d.rh * u;
     const isSel = d.id === selectedDistrictId;
     const isHov = d.id === hoveredDistrictId;
-    const isAuto = String(d.id || '').startsWith('auto_');
-    const isAutoSoft = isAuto && !['palace', 'warehouse'].includes(d.kind);
-    const isNomadChief = layout.isNomad && d.kind === 'palace';
 
-    let fill = isAutoSoft ? 'rgba(0,0,0,0)' : P.distFill;
-    if (isSel || isHov) fill = P.distHi;
-    else if (d.kind === 'palace' && !isNomadChief) fill = P.distPalace;
-    else if (d.kind === 'market' && !isAuto) fill = P.distMarket;
-
-    ctx.save();
-    if (isNomadChief) {
-      // Circular clan ceremonial perimeter around nomad chief yurt (never a square box!)
-      const cr = Math.max(dw, dh) * 0.44;
-      if (isSel || isHov) {
-        ctx.fillStyle = P.distHi;
-        ctx.beginPath(); ctx.arc(dx, dy, cr, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.strokeStyle = (isSel || isHov) ? P.seal : P.inkSoft;
-      ctx.lineWidth = (isSel || isHov) ? 2.0 : 0.95;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.arc(dx, dy, cr, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-    } else if (!isAutoSoft || isSel || isHov) {
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = (isSel || isHov) ? P.seal : P.ink;
-      ctx.lineWidth = (isSel || isHov) ? 2.1 : (d.kind === 'palace' ? 1.65 : 1.1);
-      ctx.beginPath();
-      ctx.roundRect(dx - dw * 0.5, dy - dh * 0.5, dw, dh, Math.max(2.5, u * 0.09));
-      if (fill !== 'rgba(0,0,0,0)') ctx.fill();
-      ctx.stroke();
-    } else {
-      // Subtle bracket-only whisper outline on open wards/plazas so roofs & props shine!
-      ctx.strokeStyle = P.inkSoft;
-      ctx.lineWidth = 0.72;
-      ctx.setLineDash([3.5, 3.5]);
-      ctx.beginPath();
-      ctx.roundRect(dx - dw * 0.5, dy - dh * 0.5, dw, dh, Math.max(3, u * 0.12));
-      ctx.stroke();
-      ctx.setLineDash([]);
+    if (isSel || isHov) {
+      _cpDrawDistrictSelectionBrackets(ctx, dx, dy, dw, dh, P, isSel);
     }
 
-    if (d.kind === 'palace' && !isNomadChief) {
-      const pad = Math.max(2.5, u * 0.12);
-      ctx.strokeStyle = P.inkSoft;
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(dx - dw * 0.5 + pad, dy - dh * 0.5 + pad, dw - pad * 2, dh - pad * 2);
-      _cpDrawTileRoof(ctx, dx, dy - dh * 0.14, dw * 0.46, dh * 0.30, 0, P, {
-        shape: dw >= 26 ? 'U' : 'rect',
-        fill: P.seal,
-        ridgeCol: P.roofHi,
-      });
-    } else if (d.kind === 'warehouse') {
-      _cpDrawTileBlock(ctx, dx - dw * 0.22, dy - dh * 0.16, dw * 0.26, dh * 0.32, P, P.roof, P.roofHi);
-      _cpDrawTileBlock(ctx, dx + dw * 0.22, dy - dh * 0.16, dw * 0.26, dh * 0.32, P, P.roof, P.roofHi);
-    }
-
-    // Crisp, legible paper-soaked woodblock interior landmark label
-    const paperTone = night
-      ? (isAutoSoft ? 'rgba(18, 26, 29, 0.88)' : 'rgba(18, 26, 29, 0.76)')
-      : (isAutoSoft ? 'rgba(243, 236, 220, 0.90)' : 'rgba(243, 236, 220, 0.76)');
-    const maxFitFs = (dw * 1.15) / Math.max(2.2, (d.name || '').length * 0.90);
+    const maxFitFs = (dw * 1.18) / Math.max(2.2, (d.name || '').length * 0.90);
     const fontSize = Math.min(18, Math.max(u * 0.34, 0), maxFitFs);
     if (fontSize >= 5.0 && d.name) {
-      const lblFade = _cpSmoothstep(5.0, 7.0, fontSize);
-      let labelY = dy;
-      if (d.kind === 'palace' && !isNomadChief) labelY = dy + dh * 0.24;
-      else if (d.kind === 'warehouse') labelY = dy + dh * 0.24;
-      else if (isNomadChief) labelY = dy + dh * 0.48;
-      else if (d.kind === 'bridge') labelY = dy + dh * 0.56;
-      else if (isAutoSoft) labelY = dy + dh * 0.34;
+      const lblFade = _cpSmoothstep(5.0, 7.2, fontSize);
+      const labelY = dy + dh * 0.42;
       ctx.save();
       ctx.globalAlpha = 1;
       drawPaperInkText(ctx, d.name, dx, labelY, {
         fontSize,
         fontWeight: (isSel || d.kind === 'palace') ? '700' : '600',
         color: (isSel || isHov) ? P.seal : P.ink,
-        paperTone,
+        paperTone: P.paperBreath,
         alpha: alpha * lblFade,
         night,
         align: 'center',
         baseline: 'middle',
         softClear: true,
-        letterSpacing: fontSize >= 10 ? fontSize * 0.03 : 0,
+        letterSpacing: fontSize >= 10 ? fontSize * 0.04 : 0,
       });
       ctx.restore();
     }
-    ctx.restore();
   }
 
-  // 12. Crisp Paper-soaked Woodblock Blueprint Title Cartouche above North Perimeter
-  const titlePaperTone = night ? 'rgba(18, 26, 29, 0.66)' : 'rgba(243, 236, 220, 0.66)';
+  // 10. Hand-Brushed Calligraphy Title Cartouche above North Perimeter
   const titleSize = Math.min(34, u * (place.tier === 1 ? 0.68 : 0.64));
   if (titleSize >= 6.0) {
     const titleText = getPlanTitle(place);
-    const ty = cy - hh - u * (layout.isWalled ? 1.25 : 0.92);
+    const ty = cy - hh - u * (layout.isWalled ? 1.38 : 1.02);
     ctx.save();
     ctx.globalAlpha = 1;
     drawPaperInkText(ctx, titleText, cx, ty, {
       fontSize: titleSize,
       fontWeight: '700',
       color: P.ink,
-      paperTone: titlePaperTone,
+      paperTone: P.paperBreath,
       alpha: alpha * _cpSmoothstep(6.0, 8.8, titleSize),
       night,
       align: 'center',
       baseline: 'bottom',
       softClear: true,
-      letterSpacing: titleSize * 0.065,
+      letterSpacing: titleSize * 0.07,
+      fontRole: 'grand',
     });
     ctx.restore();
   }
@@ -1994,7 +2861,7 @@ export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, opts = {}) {
   ctx.restore();
 }
 
-// Hit-test clickable interior landmarks for ALL 82 places
+// Hit-test clickable interior landmarks for ALL 83 places
 export function hitTestCityDistrict(place, wx, wy) {
   if (!hasDetailedPlan(place)) return null;
   const districts = getEffectiveDistricts(place);
