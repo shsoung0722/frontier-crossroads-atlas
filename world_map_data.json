@@ -346,6 +346,7 @@
       "name": "북분지 도성",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "capital",
       "kindLabel": "복합 문명국 도성",
       "zone": "D",
       "x": 1355,
@@ -436,6 +437,7 @@
       "name": "전초 주둔성",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "garrison",
       "kindLabel": "제국 전선 사령부",
       "zone": "A",
       "x": 715,
@@ -516,6 +518,7 @@
       "name": "서부 대관문",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "gate",
       "kindLabel": "협곡 요새·관문",
       "zone": "A",
       "x": 395,
@@ -595,6 +598,7 @@
       "name": "합수 여울진",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "confluence",
       "kindLabel": "삼수 교차 상업진",
       "zone": "A",
       "x": 990,
@@ -675,6 +679,7 @@
       "name": "남변 강성",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "garrison",
       "kindLabel": "D 남부 강안 요새도시",
       "zone": "D",
       "x": 1625,
@@ -744,6 +749,7 @@
       "name": "동북 산성",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "mountain",
       "kindLabel": "D 동북 관방도시",
       "zone": "D",
       "x": 1560,
@@ -813,6 +819,7 @@
       "name": "서변 부속성",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "citadel",
       "kindLabel": "D 서부 위성도시",
       "zone": "D",
       "x": 1145,
@@ -871,6 +878,7 @@
       "name": "국경 대장시",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "market",
       "kindLabel": "C 공식 국경 장시",
       "zone": "C",
       "x": 1330,
@@ -941,6 +949,7 @@
       "name": "산악 관방진",
       "tag": "가칭",
       "cat": "city",
+      "vignette": "garrison",
       "kindLabel": "C 동부 산악 요새",
       "zone": "C",
       "x": 1775,
@@ -1000,6 +1009,7 @@
       "name": "은맥 광산진",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "mine",
       "kindLabel": "B-D 경계 은광 협곡",
       "zone": "B",
       "x": 1680,
@@ -1068,6 +1078,7 @@
       "name": "한령 유배촌",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "village",
       "kindLabel": "C 오지 계곡 유배지",
       "zone": "C",
       "x": 1670,
@@ -1137,6 +1148,7 @@
       "name": "염로 나루진",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "port",
       "kindLabel": "A 하류 소금 중계항",
       "zone": "A",
       "x": 825,
@@ -1205,6 +1217,7 @@
       "name": "삼림 대집산소",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "market",
       "kindLabel": "D 동부 삼림 교역소",
       "zone": "D",
       "x": 1665,
@@ -1233,6 +1246,7 @@
       "name": "관도 대역참",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "town",
       "kindLabel": "A 간선 역참 마을",
       "zone": "A",
       "x": 555,
@@ -1260,6 +1274,7 @@
       "name": "중앙 둔전촌",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "dunjeon",
       "kindLabel": "A 군영 둔전 마을",
       "zone": "A",
       "x": 625,
@@ -1287,6 +1302,7 @@
       "name": "강안 감시보루 (서)",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "citadel",
       "kindLabel": "C 서부 국경 보루",
       "zone": "C",
       "x": 1155,
@@ -1313,6 +1329,7 @@
       "name": "강안 감시보루 (동)",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "citadel",
       "kindLabel": "C 동부 강안 보루",
       "zone": "C",
       "x": 1525,
@@ -1342,6 +1359,7 @@
       "name": "북부 수렵 부족 거점",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "village",
       "kindLabel": "B 반독립 부족 본영",
       "zone": "B",
       "x": 1310,
@@ -1369,6 +1387,7 @@
       "name": "동부 삼림 촌락",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "village",
       "kindLabel": "B 미통제 삼림 마을",
       "zone": "B",
       "x": 1960,
@@ -1395,6 +1414,7 @@
       "name": "남부 보급창",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "citadel",
       "kindLabel": "Y 후방 병참 기지",
       "zone": "Y",
       "x": 1710,
@@ -1423,6 +1443,7 @@
       "name": "서부 관도 역참",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "town",
       "kindLabel": "X 회랑 후방 역참",
       "zone": "X",
       "x": 205,
@@ -1448,6 +1469,7 @@
       "name": "초원 교역 목책",
       "tag": "가칭",
       "cat": "town",
+      "vignette": "nomad",
       "kindLabel": "Z 계절 마시(馬市) 본영",
       "zone": "Z",
       "x": 585,
@@ -1475,6 +1497,7 @@
       "name": "합수 석교·부교",
       "tag": "가칭",
       "cat": "bridge",
+      "vignette": "bridge_stone",
       "kindLabel": "복합 대교 (석교+부교)",
       "zone": "A",
       "x": 1016,
@@ -1502,6 +1525,7 @@
       "name": "북강 협곡 석교",
       "tag": "가칭",
       "cat": "bridge",
+      "vignette": "bridge_stone",
       "kindLabel": "단일 아치 협곡 석교",
       "zone": "D",
       "x": 1123,
@@ -1529,6 +1553,7 @@
       "name": "남변 도하 목교",
       "tag": "가칭",
       "cat": "bridge",
+      "vignette": "bridge_wood",
       "kindLabel": "국경 통제 목교",
       "zone": "C",
       "x": 1410,
@@ -1555,6 +1580,7 @@
       "name": "북풍 협로",
       "tag": "가칭",
       "cat": "terrain",
+      "vignette": "pass",
       "kindLabel": "산악 고개 · 절벽 통로",
       "zone": "D",
       "x": 1085,
@@ -1581,6 +1607,7 @@
       "name": "동부 대협곡",
       "tag": "가칭",
       "cat": "terrain",
+      "vignette": "pass",
       "kindLabel": "수직 절벽 · 급류 협곡",
       "zone": "B",
       "x": 1885,
@@ -1607,6 +1634,7 @@
       "name": "서부 단애 절벽",
       "tag": "가칭",
       "cat": "terrain",
+      "vignette": "pass",
       "kindLabel": "단층 절벽 · 봉수 능선",
       "zone": "A",
       "x": 392,
@@ -1625,6 +1653,1532 @@
       ],
       "factionId": "A",
       "planSeed": 318542,
+      "districts": []
+    },
+    {
+      "id": "d_grain_town",
+      "name": "남분지 곡창읍",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "town",
+      "kindLabel": "D 남부 곡창 현성",
+      "zone": "D",
+      "x": 1228,
+      "y": 668,
+      "tier": 2,
+      "planType": "satellite",
+      "hasPlan": false,
+      "meta": "인구 ~1.6만 · D 분지 남서부 조세 곡창·읍성",
+      "terrain": "서변 부속성과 경계 대하 사이의 완만한 충적 평원. 관개 수로와 낮은 구릉이 읍성을 감싼다.",
+      "economy": "분지 남부 전답에서 거둔 벼·조를 도성과 남변 강성으로 보내는 현물 조세 집결지. 은가 폭등으로 토지 겸병이 빠르다.",
+      "thaw": "봄 관개 수로 정비와 모내기로 읍내 인력이 총동원되며, 내천 방면 수레 행렬이 이어진다.",
+      "freeze": "추수 곡물을 도성 창고로 실어 나르는 겨울 썰매대가 성문 앞에 장사진을 친다.",
+      "tension": "도성 귀족과 대지주의 논밭 매집으로 자작농이 소작·유민으로 밀려나며 민심이 흉흉하다.",
+      "links": [
+        "d_west",
+        "d_basin_fields",
+        "d_willow_ferry",
+        "br_basin_south",
+        "d_watermill"
+      ],
+      "factionId": "D",
+      "planSeed": 326461,
+      "districts": []
+    },
+    {
+      "id": "d_kiln_town",
+      "name": "동분지 도기읍",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "town",
+      "kindLabel": "D 동부 수공업 읍성",
+      "zone": "D",
+      "x": 1495,
+      "y": 565,
+      "tier": 2,
+      "planType": "satellite",
+      "hasPlan": false,
+      "meta": "인구 ~1.4만 · 도기·직조·목공 장인 집결 읍성",
+      "terrain": "분지 동쪽의 완만한 점토 구릉과 개울가. 양질의 고령토와 땔감 숲이 가까워 가마가 밀집했다.",
+      "economy": "생활 도기·고급 연회용 식기·마포 직물을 생산해 도성 사치 소비와 서방 교역품으로 공급한다.",
+      "thaw": "점토 채굴과 가마 번조가 한창이며, 삼림 대집산소에서 내려온 땔감 수레가 줄을 잇는다.",
+      "freeze": "가마 열기를 유지할 숯과 장작 값이 치솟아 영세 공방들이 대상단 자본에 종속된다.",
+      "tension": "은으로 납부하는 장인세 부담이 늘면서 도성 관아와 공방 조합 간 알력이 깊어지고 있다.",
+      "links": [
+        "d_capital",
+        "d_east_orchard",
+        "d_hub",
+        "d_south",
+        "d_tile_kiln"
+      ],
+      "factionId": "D",
+      "planSeed": 334380,
+      "districts": []
+    },
+    {
+      "id": "d_north_port",
+      "name": "북강 수운포구",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "D 북강 하항·목재 포구",
+      "zone": "D",
+      "x": 1274,
+      "y": 340,
+      "tier": 2,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~1.1만 · 북강 중류 뗏목·공납 하역항",
+      "terrain": "북강 남안의 깊은 만곡부. 북환 산맥 기슭을 끼고 있어 강폭이 넓고 수심이 안정적이다.",
+      "economy": "동북 산성과 상류 삼림에서 내려온 목재·모피·약재를 육로 수레로 갈아 실어 도성으로 올린다.",
+      "thaw": "해빙 직후 거대한 통나무 뗏목 수백 척이 몰려들며 포구 객주와 인부 시장이 불야성을 이룬다.",
+      "freeze": "수운이 끊기자 강변 창고에 묵힌 목재와 건어물이 비싼 값에 썰매로 반출된다.",
+      "tension": "B 부족 뗏목꾼들에 대한 관아의 통행세 징수와 저울 횡포가 잦아 충돌이 끊이지 않는다.",
+      "links": [
+        "d_capital",
+        "br_north",
+        "d_west_granary",
+        "d_ne"
+      ],
+      "factionId": "D",
+      "planSeed": 342299,
+      "districts": []
+    },
+    {
+      "id": "d_west_ferry",
+      "name": "서강 나루읍",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "D 서북 강안 나루읍",
+      "zone": "D",
+      "x": 1050,
+      "y": 576,
+      "tier": 2,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~9천 · 북강 서부 도선·세관 거점",
+      "terrain": "북강이 남쪽으로 휘돌아 흐르는 동쪽 강안의 완만한 모래 언덕. 건너편 A 평야가 한눈에 든다.",
+      "economy": "합수 여울로 향하는 내륙 강배의 중간 기항지이자 서변 부속성의 서쪽 외항 역할을 한다.",
+      "thaw": "관허 나룻배와 화물 강배가 곡물·도기를 싣고 하류로 내려가며 세관 검수가 빡빡하다.",
+      "freeze": "강이 얼면 초원 지류 쪽에서 넘어오는 정체불명의 기마대와 밀무역 썰매를 경계한다.",
+      "tension": "서부 국경 감시병과 야간 도하를 노리는 사설 뱃사공들 사이의 은밀한 거래가 잦다.",
+      "links": [
+        "d_west",
+        "br_confluence",
+        "br_north",
+        "br_steppe_creek"
+      ],
+      "factionId": "D",
+      "planSeed": 350218,
+      "districts": []
+    },
+    {
+      "id": "d_willow_ferry",
+      "name": "버들나루",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "D 강북 소형 나루터",
+      "zone": "D",
+      "x": 1106,
+      "y": 771,
+      "tier": 3,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~1.8천 · 경계 대하 북안 어촌·나루",
+      "terrain": "버드나무 숲과 모래톱이 이어진 경계 대하 북안 저지대. 합수 여울 동쪽의 첫 여울목이다.",
+      "economy": "민물고기 어획과 갈대 채취, 인근 분지 마을의 소규모 강변 물자 하역을 맡는다.",
+      "thaw": "강 건너 C 서부 보루의 순찰선을 피해 낮에만 짧은 어로가 허용된다.",
+      "freeze": "안개 낀 결빙 밤이면 버들 숲 사이로 유민 밀교역꾼의 소형 썰매가 드나든다.",
+      "tension": "D 강변 순찰대가 야간 어로 금지령을 내리면서 생계가 막힌 어민들의 원성이 높다.",
+      "links": [
+        "br_confluence",
+        "d_grain_town",
+        "d_basin_fields"
+      ],
+      "factionId": "D",
+      "planSeed": 358137,
+      "districts": []
+    },
+    {
+      "id": "d_watermill",
+      "name": "내천 수차촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "D 분지 내천 방앗간 마을",
+      "zone": "D",
+      "x": 1295,
+      "y": 568,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.6천 · 도성 남쪽 제분·수차 취락",
+      "terrain": "북분지 도성에서 남쪽으로 흘러내리는 분지 내천 서안. 낙차가 적당해 대형 물레방아가 줄지어 섰다.",
+      "economy": "남분지 곡창에서 올라온 조·밀·쌀을 찧어 도성 시전과 관아 군량고에 납품한다.",
+      "thaw": "풍부한 유량에 수차 수십 기가 밤낮없이 돌며 빻은 곡물 마차가 도성 남문으로 향한다.",
+      "freeze": "내천 수면이 얼어붙어 수차가 멈추면 인력과 소를 동원한 연자방아로 겨우 버틴다.",
+      "tension": "도성 물가 급등으로 방앗삯을 은 조각으로 요구하는 방앗간 주인과 농민 간 다툼이 잦다.",
+      "links": [
+        "d_capital",
+        "d_grain_town",
+        "d_tile_kiln"
+      ],
+      "factionId": "D",
+      "planSeed": 366056,
+      "districts": []
+    },
+    {
+      "id": "d_tile_kiln",
+      "name": "기와가마촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "D 기와·벽돌 요업촌",
+      "zone": "D",
+      "x": 1446,
+      "y": 706,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.2천 · 회색 기와·성벽 벽돌 생산지",
+      "terrain": "분지 남동쪽의 낮은 황토 구릉 기슭. 비탈마다 등요(登窯) 굴뚝에서 연기가 피어오른다.",
+      "economy": "은 호황으로 늘어나는 도성 저택과 남변 강성 보수용 청회색 기와·전돌을 구워 낸다.",
+      "thaw": "비 온 뒤 질흙 반죽과 건조가 수월해 한 해 생산량의 대부분을 이 시기에 채운다.",
+      "freeze": "동파를 막으려 흙가마를 닫고 인근 구릉에서 겨울 땔감 베기에 나선다.",
+      "tension": "관아 납품 단가는 옛 기준에 묶여 있는데 소금·식량 값은 두 배로 뛰어 장인 이탈이 늘고 있다.",
+      "links": [
+        "d_kiln_town",
+        "d_watermill",
+        "br_basin_south",
+        "d_south"
+      ],
+      "factionId": "D",
+      "planSeed": 373975,
+      "districts": []
+    },
+    {
+      "id": "d_basin_fields",
+      "name": "서남 논골촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "D 계단식 논농사 마을",
+      "zone": "D",
+      "x": 1152,
+      "y": 642,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.4천 · 서변 부속성 남쪽 곡창 촌락",
+      "terrain": "서변 부속성 아래 펼쳐진 비옥한 완경사 구릉과 논둑 지대. 소하천을 끌어들인 저수지가 자리한다.",
+      "economy": "벼·기장·삼베를 자급하며 잉여 곡물을 남분지 곡창읍과 서변 부속성 마사에 공급한다.",
+      "thaw": "물꼬 다툼이 치열한 짧은 농번기에 온 마을이 논둑 보수와 모심기에 매달린다.",
+      "freeze": "짚신·가마니를 엮어 서변 부속성 대상단 숙영지에 내다 팔아 겨울 소금을 장만한다.",
+      "tension": "가뭄이나 해빙기 냉해가 겹치면 빚진 농토가 도성 상인의 손에 넘어가는 일이 되풀이된다.",
+      "links": [
+        "d_west",
+        "d_grain_town",
+        "d_willow_ferry"
+      ],
+      "factionId": "D",
+      "planSeed": 381894,
+      "districts": []
+    },
+    {
+      "id": "d_east_orchard",
+      "name": "동구릉 과수촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "D 동부 산록 과수·약재촌",
+      "zone": "D",
+      "x": 1555,
+      "y": 488,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.1천 · 산록 과실·건조 약초 취락",
+      "terrain": "동북 산성 남쪽의 양지바른 구릉 골짜기. 북풍을 산등성이가 막아 분지 안에서 가장 온화하다.",
+      "economy": "배·호두·꿀과 재배 약초를 말려 도성 사절관과 상단에 납품하는 부촌 성격의 산록 마을.",
+      "thaw": "과수 접목과 약초 채취가 이어지며 동북 산성 수비대의 식재료 조달처가 된다.",
+      "freeze": "말린 과실과 약초 꾸러미를 가죽 자루에 싸 도성 겨울 장시에 비싼 값으로 낸다.",
+      "tension": "삼림 대집산소를 오가는 무장 호송대의 징발과 산적 출몰 소문에 자경 목책을 세웠다.",
+      "links": [
+        "d_ne",
+        "d_kiln_town",
+        "d_hub"
+      ],
+      "factionId": "D",
+      "planSeed": 389813,
+      "districts": []
+    },
+    {
+      "id": "d_south_bank",
+      "name": "강북 갈대촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "D 경계 대하 북안 취락",
+      "zone": "D",
+      "x": 1534,
+      "y": 766,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~1.9천 · 강변 갈대 습지 농어촌",
+      "terrain": "경계 대하 북안의 키 큰 갈대밭과 낮은 제방 마을. 강 건너 C 강안 감시보루(동)의 망루가 보인다.",
+      "economy": "갈대 자리·어망 제작과 하천변 밭농사. 겨울철에는 남쪽 소금을 들이는 은밀한 접선지가 된다.",
+      "thaw": "큰물이 들면 강변 밭이 잠겨 남변 강성 부역에 나가 품삯 곡물을 받아 연명한다.",
+      "freeze": "얼어붙은 갈대 숲이 천연 은폐막이 되어 야간 밀무역 썰매의 길잡이 노릇을 하는 주민이 있다.",
+      "tension": "D 순찰병의 불시 수색과 C 강안 초소의 경계 화살 사이에서 아슬아슬하게 살아간다.",
+      "links": [
+        "d_south",
+        "br_basin_south",
+        "br_border"
+      ],
+      "factionId": "D",
+      "planSeed": 397732,
+      "districts": []
+    },
+    {
+      "id": "d_west_granary",
+      "name": "서북 벼골촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "D 북부 분지 농경 마을",
+      "zone": "D",
+      "x": 1218,
+      "y": 456,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.8천 · 북강 남안 군량·마초 산지",
+      "terrain": "북강 협곡을 벗어난 평탄한 북서 분지 들판. 바람을 막는 소나무 방풍림과 곡창이 눈에 띈다.",
+      "economy": "조·보리와 군마용 건초를 재배해 북강 협곡 석교 수비대와 서변 부속성으로 보낸다.",
+      "thaw": "강물이 불어 지하수가 차오르는 봄에 파종을 서두르며 관도 보수 부역에 동원된다.",
+      "freeze": "북풍 협로 방향 기병 정찰 경보가 울리면 마을 흙담 안으로 가축과 곡식을 피신시킨다.",
+      "tension": "도성 징세관의 과도한 마초 할당 때문에 젊은 장정들이 북강 포구 인부로 빠져나가고 있다.",
+      "links": [
+        "d_capital",
+        "d_west",
+        "br_north",
+        "d_north_port"
+      ],
+      "factionId": "D",
+      "planSeed": 405651,
+      "districts": []
+    },
+    {
+      "id": "br_basin_south",
+      "name": "남내천 석교",
+      "tag": "가칭",
+      "cat": "bridge",
+      "vignette": "bridge_stone",
+      "kindLabel": "다섯 칸 무지개 석교",
+      "zone": "D",
+      "x": 1349,
+      "y": 722,
+      "angle": 0.08,
+      "tier": 3,
+      "hasPlan": false,
+      "meta": "석조 5연 아치교 · 분지 남부 동서 횡단 요충",
+      "terrain": "분지 내천이 경계 대하와 합류하기 직전의 완만한 여울 위에 화강암을 다듬어 놓은 견고한 석교.",
+      "economy": "남분지 곡창의 곡물 수레와 남변 강성·국경 목교로 향하는 상단이 모두 이 다리를 건넌다.",
+      "thaw": "강물이 불어도 튼튼한 석조 교각 덕에 수레 통행이 끊기지 않으며 다리 끝 주막촌이 붐빈다.",
+      "freeze": "교각 주변 살얼음을 깨며 도성으로 올라가는 겨울 장시 상단의 통행패를 검문한다.",
+      "tension": "국경 대장시 개시일 전후로 다리 검문소에 뇌물과 밀무역 화물이 몰리는 병목 지점이다.",
+      "links": [
+        "d_grain_town",
+        "d_tile_kiln",
+        "d_south_bank",
+        "br_border"
+      ],
+      "factionId": "D",
+      "planSeed": 413570,
+      "districts": []
+    },
+    {
+      "id": "a_east_relay",
+      "name": "동관도 대역참",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "town",
+      "kindLabel": "A 동부 간선 역참·목책",
+      "zone": "A",
+      "x": 858,
+      "y": 768,
+      "tier": 2,
+      "planType": "fort",
+      "hasPlan": false,
+      "meta": "인구 ~5.5천 · 전초 주둔성↔합수 여울 중간 대역참",
+      "terrain": "전초 평야 동부 관도 변의 평탄한 구릉. 사방이 트여 봉수 신호를 즉시 중계할 수 있다.",
+      "economy": "합수 여울진과 전초 주둔성을 잇는 파발마 150필과 대상단 호위 숙영지, 수레 대장간을 운영한다.",
+      "thaw": "진흙길에 지친 소금 마차와 비단 상단이 바퀴를 수리하며 하루 이상 묵어가는 붐비는 역참이다.",
+      "freeze": "혹한기 합수 여울의 첩보와 D 사절단 동향을 가장 먼저 전초 주둔성으로 급보한다.",
+      "tension": "통행패 확인을 빌미로 3각 카르텔과 접촉하려는 하급 역리들을 담당장군 감찰대가 주시 중이다.",
+      "links": [
+        "a_garrison",
+        "confluence",
+        "a_dunjeon_2",
+        "a_steppe_post"
+      ],
+      "factionId": "A",
+      "planSeed": 421489,
+      "districts": []
+    },
+    {
+      "id": "a_dunjeon_hq",
+      "name": "남부 둔전 본영",
+      "tag": "가칭",
+      "cat": "fortress",
+      "vignette": "dunjeon",
+      "kindLabel": "A 남부 군농 통괄 본영",
+      "zone": "A",
+      "x": 746,
+      "y": 892,
+      "tier": 2,
+      "planType": "fort",
+      "hasPlan": false,
+      "meta": "인구 ~7.5천(둔전병·가족) · A 남부 둔전 사령·창고",
+      "terrain": "염로 나루진 북쪽 평야의 완만한 고지. 방사형 수로와 토성 담장, 대형 군량창을 갖추었다.",
+      "economy": "A 전역 둔전리에서 거둔 보리·조를 비축하고 농기구·우마를 배급하는 자급 병참 심장부.",
+      "thaw": "짧은 파종기에 맞춰 수천 명의 둔전병과 유민 정착민을 각 리(里)에 배치하고 수로를 연다.",
+      "freeze": "수확 곡물과 염로 나루진에서 올라온 소금을 호송해 전초 주둔성으로 실어 나른다.",
+      "tension": "중앙 지원이 끊긴 세월이 길어지면서 둔전 장교들 사이에서 노역 완화와 급여 요구가 커지고 있다.",
+      "links": [
+        "a_garrison",
+        "a_saltport",
+        "a_farm",
+        "a_dunjeon_2"
+      ],
+      "factionId": "A",
+      "planSeed": 429408,
+      "districts": []
+    },
+    {
+      "id": "a_north_watch",
+      "name": "북평야 마구 역참",
+      "tag": "가칭",
+      "cat": "fortress",
+      "vignette": "garrison",
+      "kindLabel": "A 북부 기병 역참·초소",
+      "zone": "A",
+      "x": 692,
+      "y": 608,
+      "tier": 2,
+      "planType": "fort",
+      "hasPlan": false,
+      "meta": "주둔 ~4천(기병·마부) · Z 초원 방면 1차 완충 기지",
+      "terrain": "전초 평야 북단의 건조한 초지 언덕. 북서쪽 초원 지류와 단애 능선이 시야에 들어온다.",
+      "economy": "초원 교역 목책에서 들여온 군마를 길들이고 검역하며, 평야 북부 방목장을 관리한다.",
+      "thaw": "초원 부족 사절과 말 중개인들이 내려와 곡물·베와 군마를 맞바꾸는 전초 창구가 된다.",
+      "freeze": "얼어붙은 초원 지류를 건너오는 Z 기병 약탈대를 가장 먼저 막아 서는 방패막이다.",
+      "tension": "정련강 편자나 무기 반출을 엄격히 막느라 초원 중개인들과 잦은 마찰을 빚는다.",
+      "links": [
+        "a_garrison",
+        "z_camp",
+        "a_dunjeon_1",
+        "a_steppe_post"
+      ],
+      "factionId": "A",
+      "planSeed": 437327,
+      "districts": []
+    },
+    {
+      "id": "a_sw_port",
+      "name": "하류 도선진",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "A 하류 강안 포구·도선진",
+      "zone": "A",
+      "x": 652,
+      "y": 1086,
+      "tier": 2,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~6천 · 염로 대하 하류 선박 기항·도선항",
+      "terrain": "하류 염로 대하 북안의 넓은 모래 포구. 하구 조수가 미치는 경계라 얕은 강배들이 정박한다.",
+      "economy": "하구 염전 포구에서 올라온 소금 바지선을 점검하고, 남쪽 Y 서부 곡창과 오가는 나룻배를 통제한다.",
+      "thaw": "소금선과 갈대 뗏목이 줄지어 통과하며 배 수리와 닻·밧줄 거래가 성황을 이룬다.",
+      "freeze": "하류가 얼어붙으면 빙상 썰매 검문소로 전환해 소금과 철기의 무단 남하를 막는다.",
+      "tension": "공식 소금 세율에 불만을 품은 선주들이 안개 낀 밤에 샛강으로 빠져나가는 일이 잦다.",
+      "links": [
+        "a_saltport",
+        "a_salt_kiln",
+        "y_estuary_port",
+        "a_dunjeon_3"
+      ],
+      "factionId": "A",
+      "planSeed": 445246,
+      "districts": []
+    },
+    {
+      "id": "a_dunjeon_1",
+      "name": "둔전 1리",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "dunjeon",
+      "kindLabel": "A 서북 군영 둔전촌",
+      "zone": "A",
+      "x": 512,
+      "y": 668,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.3천 · 서부 단애 동측 보리·방풍림 둔전",
+      "terrain": "서부 단애 절벽 동쪽 기슭의 완만한 평원. 북서풍을 막는 긴 소나무 방풍림과 직선 밭고랑이 이어진다.",
+      "economy": "내한성 보리와 귀리를 경작해 서부 대관문과 북평야 마구 역참의 말먹이를 댄다.",
+      "thaw": "해빙기 단애에서 흘러내리는 눈 녹은 물을 도랑에 모아 짧은 파종을 끝낸다.",
+      "freeze": "둔전민들이 능선 봉수대에 땔감과 식량을 지고 나르는 겨울 부역을 감당한다.",
+      "tension": "척박한 토질과 잦은 군역으로 탈영·이주를 시도하는 젊은 둔전민을 통제하느라 애를 먹는다.",
+      "links": [
+        "a_gate",
+        "a_north_watch",
+        "a_relay",
+        "t_wcliff"
+      ],
+      "factionId": "A",
+      "planSeed": 453165,
+      "districts": []
+    },
+    {
+      "id": "a_dunjeon_2",
+      "name": "둔전 2리",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "dunjeon",
+      "kindLabel": "A 동남 관개 둔전촌",
+      "zone": "A",
+      "x": 834,
+      "y": 922,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.9천 · 평야 동부 조·수수 둔전 취락",
+      "terrain": "전초 평야 동남쪽의 비옥한 평지. 흙담 망루를 중심으로 바둑판 모양 둔전 구획이 펼쳐진다.",
+      "economy": "전초 주둔성과 동관도 대역참의 주력 군량을 생산하며, 유민 수용 정착지 역할을 겸한다.",
+      "thaw": "집단 파종과 배수로 준설로 해빙기 진흙 피해를 줄이려 안간힘을 쓴다.",
+      "freeze": "탈곡한 곡식을 가마니째 썰매에 싣고 주둔성 이중 군량창으로 납품한다.",
+      "tension": "새로 정착한 Y 출신 유민들과 기존 둔전병 사이에 배급량과 농지 배분을 둔 마찰이 있다.",
+      "links": [
+        "a_east_relay",
+        "a_dunjeon_hq",
+        "a_reed_port",
+        "a_garrison"
+      ],
+      "factionId": "A",
+      "planSeed": 461084,
+      "districts": []
+    },
+    {
+      "id": "a_dunjeon_3",
+      "name": "둔전 3리",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "dunjeon",
+      "kindLabel": "A 서남 목축·둔전촌",
+      "zone": "A",
+      "x": 492,
+      "y": 1004,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.5천 · 역우(役牛) 사육·서남 둔전 마을",
+      "terrain": "서남부 완만한 평야와 건초 초지. 수레를 끄는 소와 노새를 기르는 목책 우리가 넓다.",
+      "economy": "관도 수송용 역우와 달구지 수리 목재를 공급하고, 남쪽 염로 수송대의 중간 휴식처가 된다.",
+      "thaw": "진흙길에 지친 수송대 소를 갈아 대어 주고 밭을 가는 가장 바쁜 철이다.",
+      "freeze": "건초가 부족해지는 늦겨울에는 소금 배급이 끊기면 가축 폐사가 잇따른다.",
+      "tension": "가축 징발이 잦아지자 주민들이 건강한 송아지를 숲골에 숨기는 일이 는다.",
+      "links": [
+        "a_farm",
+        "a_cliff_quarry",
+        "a_salt_kiln",
+        "a_sw_port"
+      ],
+      "factionId": "A",
+      "planSeed": 469003,
+      "districts": []
+    },
+    {
+      "id": "a_reed_port",
+      "name": "갈대포구",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "A 강안 갈대 습지 포구",
+      "zone": "A",
+      "x": 922,
+      "y": 882,
+      "tier": 3,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~2.1천 · 합수 여울 하류 나루·어촌",
+      "terrain": "합수 여울에서 염로 나루진으로 내려가는 대하 서안의 넓은 갈대 늪과 굽이진 선착장.",
+      "economy": "장작·갈대·민물어물과 소규모 곡물 바지선이 드나들며, 합수 여울진의 부속 포구로 쓰인다.",
+      "thaw": "상류에서 떠내려온 유목과 뗏목을 건져 땔감과 판자로 가공해 평야 마을에 판다.",
+      "freeze": "두꺼운 얼음 위를 건너 C 서부 해안으로 오가는 소규모 야간 밀교역의 발판이 되곤 한다.",
+      "tension": "A 수비대의 야간 통행 금지에도 생계형 뱃사공들이 갈대 샛길을 벗어나지 않는다.",
+      "links": [
+        "confluence",
+        "a_saltport",
+        "a_dunjeon_2"
+      ],
+      "factionId": "A",
+      "planSeed": 476922,
+      "districts": []
+    },
+    {
+      "id": "a_steppe_post",
+      "name": "지류 남안 목책",
+      "tag": "가칭",
+      "cat": "fortress",
+      "vignette": "citadel",
+      "kindLabel": "A 초원 지류 경계 목책",
+      "zone": "A",
+      "x": 825,
+      "y": 672,
+      "tier": 3,
+      "planType": "fort",
+      "hasPlan": false,
+      "meta": "주둔 ~1.2천 · 초원 지류 도하 감시 토성·목책",
+      "terrain": "초원 지류 남안의 야트막한 황토 언덕. 목교 진입로와 강 건너 초원 평원을 굽어본다.",
+      "economy": "자체 경작이 적어 동관도 대역참과 전초 주둔성에서 군량을 보급받는다.",
+      "thaw": "초원 지류 수위가 오르면 목교 통행료 징수와 마상 우편 중계만 한산하게 이어진다.",
+      "freeze": "Z 정찰 기병이 얼어붙은 지류를 타고 합수 여울로 우회하지 못하도록 야간 화톳불을 밝힌다.",
+      "tension": "병력이 얇아 피로가 누적된 수비병들이 겨울철 사설 모피 거래에 눈을 감아 주곤 한다.",
+      "links": [
+        "br_steppe_creek",
+        "a_north_watch",
+        "a_east_relay",
+        "a_garrison"
+      ],
+      "factionId": "A",
+      "planSeed": 484841,
+      "districts": []
+    },
+    {
+      "id": "a_cliff_quarry",
+      "name": "단애 채석촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "A 절벽 채석·석회 마을",
+      "zone": "A",
+      "x": 456,
+      "y": 868,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~1.9천 · 성곽 석재·석회 공급 취락",
+      "terrain": "서부 대관문 남쪽 단애 절벽 기슭의 암반 노두. 계단식 채석장과 석회 가마가 줄지어 있다.",
+      "economy": "서부 대관문과 전초 주둔성의 성벽 보수용 화강암 성돌과 모르타르용 석회를 캐낸다.",
+      "thaw": "해빙기 낙석 위험을 무릅쓰고 돌을 떠내 관도 보수용 자갈을 깔아 낸다.",
+      "freeze": "암반 틈에 물을 부어 얼려 쪼개는 전통 채석법으로 대형 성돌을 다듬는다.",
+      "tension": "고된 채석 부역에 동원된 유민과 죄수 인부들 사이에서 이탈 사건이 종종 벌어진다.",
+      "links": [
+        "a_gate",
+        "a_relay",
+        "a_dunjeon_3"
+      ],
+      "factionId": "A",
+      "planSeed": 492760,
+      "districts": []
+    },
+    {
+      "id": "a_salt_kiln",
+      "name": "염가마촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "A 하구 자염(煮鹽) 취락",
+      "zone": "A",
+      "x": 485,
+      "y": 1074,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2.4천 · 갯벌 함수 끓임·소금 정제 마을",
+      "terrain": "서부 단애 남단 아래, 하구 늪·만 갯벌이 내려다보이는 마른 구릉 기슭.",
+      "economy": "갯벌 함수를 큰 쇠솥에 끓여 고운 자염을 뽑아내 하류 도선진과 염로 나루진으로 보낸다.",
+      "thaw": "바닷물 염도가 높은 봄·가을 사리 때 밤낮없이 가마에 갈대와 장작을 땐다.",
+      "freeze": "연료용 땔감이 동나면 작업을 줄이고 비축 소금을 A 관영 창고에 납부한다.",
+      "tension": "가마용 대형 철솥 수리가 A의 철기 통제에 걸려 번번이 늦어지는 것이 최대 불만이다.",
+      "links": [
+        "a_sw_port",
+        "a_dunjeon_3",
+        "y_estuary_port"
+      ],
+      "factionId": "A",
+      "planSeed": 500679,
+      "districts": []
+    },
+    {
+      "id": "br_steppe_creek",
+      "name": "초원 지류 목교",
+      "tag": "가칭",
+      "cat": "bridge",
+      "vignette": "bridge_wood",
+      "kindLabel": "말뚝 목조 교량",
+      "zone": "A",
+      "x": 858,
+      "y": 633,
+      "angle": -0.84,
+      "tier": 3,
+      "hasPlan": false,
+      "meta": "목조 교량 · A 북부 평야↔D 서강 연결 도하점",
+      "terrain": "초원 지류 하류의 모래톱 여울 위에 통나무 교각을 박아 놓은 길쭉한 군용 목교.",
+      "economy": "A 북평야와 D 서강 나루읍 사이를 합수 여울을 거치지 않고 잇는 북측 지름길이다.",
+      "thaw": "유량이 급격히 불어 교각이 자주 기울기 때문에 지류 남안 목책 공병대가 상시 보수한다.",
+      "freeze": "유빙 피해를 피하려 상판 일부를 걷어내지만, 얼음판 위로 말과 썰매가 자유로이 지난다.",
+      "tension": "유사시 A 수비대가 가장 먼저 불태워 끊기로 계획된 전략 교량이다.",
+      "links": [
+        "a_steppe_post",
+        "d_west_ferry",
+        "a_north_watch"
+      ],
+      "factionId": "A",
+      "planSeed": 508598,
+      "districts": []
+    },
+    {
+      "id": "c_valley_gate",
+      "name": "남산 계곡 관소",
+      "tag": "가칭",
+      "cat": "fortress",
+      "vignette": "gate",
+      "kindLabel": "C 남산 계류 검문 관소",
+      "zone": "C",
+      "x": 1538,
+      "y": 1018,
+      "tier": 2,
+      "planType": "gate",
+      "hasPlan": false,
+      "meta": "주둔 ~3.5천 · Y↔C 내륙 유일 계곡 세관·관문",
+      "terrain": "남산 계류가 깊은 협곡을 이루는 길목을 석벽으로 막아 세운 이중 관소.",
+      "economy": "남부 보급창에서 올라오는 군량·소금·철기와 북쪽 국경에서 내려오는 여행자·공문을 빠짐없이 검사한다.",
+      "thaw": "산사태와 계류 범람으로 좁은 관도 수레가 수일씩 묶이며 객주 숙박비가 폭등한다.",
+      "freeze": "국경 대장시에서 밀반입된 북방 모피와 은 조각 유출을 색출하느라 수색이 혹독하다.",
+      "tension": "Y 중앙 감찰관이 상주해 토호 상단과 신경전을 벌이나, 험한 능선 샛길까지 막지는 못한다.",
+      "links": [
+        "c_fort_e",
+        "c_market",
+        "br_south_gorge",
+        "c_exile"
+      ],
+      "factionId": "C",
+      "planSeed": 516517,
+      "districts": []
+    },
+    {
+      "id": "c_east_post",
+      "name": "동협곡 감시진",
+      "tag": "가칭",
+      "cat": "fortress",
+      "vignette": "mountain",
+      "kindLabel": "C 극동 산악 관방 요새",
+      "zone": "C",
+      "x": 1974,
+      "y": 864,
+      "tier": 2,
+      "planType": "mountain",
+      "hasPlan": false,
+      "meta": "주둔 ~3천 · 동부 대협곡 상류 남안 산성",
+      "terrain": "동부 대협곡 남쪽 절벽 위 고지에 쌓은 석조 요새. 협곡 급류와 동남 고산대 능선을 동시에 감시한다.",
+      "economy": "보급선이 길어 산악 관방진에서 말 짐으로 식량과 소금을 넘겨받는 극한 오지 기지다.",
+      "thaw": "절벽 급류 덕에 정면 도하는 불가능하며 동부 삼림 부족의 정찰만 살핀다.",
+      "freeze": "협곡 얼음길로 침투하려는 월경자와 동부 밀렵꾼을 막기 위해 혹한기 경계가 최고조에 달한다.",
+      "tension": "보급 지연과 혹독한 근무 환경 탓에 징발 병사들의 사기가 바닥에 떨어져 있다.",
+      "links": [
+        "c_mountain_fort",
+        "t_ecanyon",
+        "c_iron_hamlet"
+      ],
+      "factionId": "C",
+      "planSeed": 524436,
+      "districts": []
+    },
+    {
+      "id": "c_west_ferry",
+      "name": "서강변 도선장",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "C 서북 국경 통제 나루",
+      "zone": "C",
+      "x": 1058,
+      "y": 801,
+      "tier": 3,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~1.6천 · 합수 여울 방면 관허 나루·초소",
+      "terrain": "경계 대하 남안의 바위 선착장과 언덕 위 검문 초소. 합수 여울진에서 동쪽으로 70 km 남짓이다.",
+      "economy": "합수 여울진으로 오가는 Y 공문 사신과 허가 상단 배만 제한적으로 접안한다.",
+      "thaw": "강물이 깊어 나룻배 한 척마다 군관이 동승해 화물과 신분패를 대조한다.",
+      "freeze": "나룻배를 뭍에 끌어올리고 빙상 순찰 초소로 전환하지만 밤안개 속 월경을 다 잡지 못한다.",
+      "tension": "합수 여울의 3각 카르텔 중개인들이 초소 군관에게 접근해 은밀히 통로를 트려 한다.",
+      "links": [
+        "confluence",
+        "c_fort_w"
+      ],
+      "factionId": "C",
+      "planSeed": 532355,
+      "districts": []
+    },
+    {
+      "id": "c_charcoal_val",
+      "name": "숯가마골",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "C 산간 제탄(製炭) 마을",
+      "zone": "C",
+      "x": 1248,
+      "y": 921,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~2천 · 참나무 숯·겨울 연료 산촌",
+      "terrain": "남변 산악지대 북사면의 울창한 참나무 골짜기. 능선마다 흙 숯가마가 점점이 흩어져 있다.",
+      "economy": "국경 대장시와 강안 감시보루(서)에 겨울 난방용 숯과 대장간 화로 숯을 납품한다.",
+      "thaw": "벌목과 숯 굽기를 마친 뒤 좁은 산길로 말등에 숯가마니를 싣고 내려온다.",
+      "freeze": "혹한기 연료 값이 폭등하면 군영 납품 외 남은 숯을 암시장 상인에게 비싸게 넘긴다.",
+      "tension": "과도한 관영 숯 공납과 산림 출입 통제 때문에 화전민·유민이 산 깊숙이 숨어든다.",
+      "links": [
+        "c_fort_w",
+        "c_market",
+        "c_herb_village"
+      ],
+      "factionId": "C",
+      "planSeed": 540274,
+      "districts": []
+    },
+    {
+      "id": "c_herb_village",
+      "name": "약초 산촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "C 고산 약초·메밀 취락",
+      "zone": "C",
+      "x": 1392,
+      "y": 1068,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~1.7천 · 산간 약재 채집·고갯길 마을",
+      "terrain": "남변 산악지대 남쪽 분지 고갯길. 밭은 척박해 메밀과 감자류만 자라며 안개가 잦다.",
+      "economy": "고산 약초와 꿀을 채집해 남강 나루 현성 약재상에 팔고 소금과 무명을 사 온다.",
+      "thaw": "봄·여름 산약초 채집철에 남쪽 Y 상인들이 봇짐을 지고 고개를 넘어온다.",
+      "freeze": "폭설에 고립되는 달이 많으나, 관소를 피하는 밀교역꾼에게 길 안내와 숙식을 팔기도 한다.",
+      "tension": "Y 감찰대가 산촌 주민의 샛길 안내를 처벌하겠다고 으름장을 놓아 긴장이 감돈다.",
+      "links": [
+        "c_charcoal_val",
+        "br_south_gorge",
+        "y_mid_city",
+        "c_market"
+      ],
+      "factionId": "C",
+      "planSeed": 548193,
+      "districts": []
+    },
+    {
+      "id": "c_river_watch",
+      "name": "동강안 나루촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "C 경계 대하 남안 나루촌",
+      "zone": "C",
+      "x": 1639,
+      "y": 776,
+      "tier": 3,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~1.5천 · 남변 강성 맞은편 감시·나루 취락",
+      "terrain": "경계 대하 남안의 가파른 바위 언덕 아래 좁은 모래 터. 강 건너 D 남변 강성의 성벽이 마주 보인다.",
+      "economy": "강변 순찰선 보급과 어로를 겸하며, 공식 사절이 건널 때만 나룻배를 띄운다.",
+      "thaw": "강 건너 D 수군 순찰선과 깃발 신호를 주고받으며 팽팽한 대치 속에 하루를 보낸다.",
+      "freeze": "한령 유배촌에서 내려온 야간 밀교역꾼들이 강을 건너는 지점을 감시·묵인하는 미묘한 접점이다.",
+      "tension": "봉쇄령 탓에 공식 교류가 끊기자 주민 생계가 막막해져 군관의 눈을 피한 야간 거래가 끊이지 않는다.",
+      "links": [
+        "c_fort_e",
+        "c_mountain_fort",
+        "d_south"
+      ],
+      "factionId": "C",
+      "planSeed": 556112,
+      "districts": []
+    },
+    {
+      "id": "c_iron_hamlet",
+      "name": "산악 철광촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "mine",
+      "kindLabel": "C 동부 산악 채철·대장간촌",
+      "zone": "C",
+      "x": 1868,
+      "y": 997,
+      "tier": 3,
+      "planType": "mine",
+      "hasPlan": false,
+      "meta": "인구 ~2.2천 · 군영 병기 수리·소규모 철광 취락",
+      "terrain": "산악 관방진 동남쪽의 붉은 철광맥 계곡. 소형 용광로와 물방아 풀무가 계곡수를 낀다.",
+      "economy": "산악 관방진과 동협곡 감시진의 화살촉·수레바퀴 테·방한 아이젠을 긴급 수리·주조한다.",
+      "thaw": "계곡 수력으로 풀무를 돌리며 원석을 녹여 Y 관영 무기고에 전량 납품한다.",
+      "freeze": "남부 보급창 수송이 막혔을 때 동부 국경 요새들의 철기 보충을 책임지는 비상 거점이다.",
+      "tension": "철 한 근만 북쪽으로 빼돌려도 참수라는 엄령 속에 광부들의 감시와 노역이 극심하다.",
+      "links": [
+        "c_mountain_fort",
+        "c_east_post",
+        "c_exile"
+      ],
+      "factionId": "C",
+      "planSeed": 564031,
+      "districts": []
+    },
+    {
+      "id": "br_south_gorge",
+      "name": "남산 계류 석교",
+      "tag": "가칭",
+      "cat": "bridge",
+      "vignette": "bridge_stone",
+      "kindLabel": "계곡 단일 아치 석교",
+      "zone": "C",
+      "x": 1507,
+      "y": 1095,
+      "angle": 0.27,
+      "tier": 3,
+      "hasPlan": false,
+      "meta": "단일 석조 아치교 · Y 보급로↔C 계곡 연결 교량",
+      "terrain": "남산 계류와 한령 계곡수가 만나는 아래쪽 협곡 암반에 단단히 걸쳐 놓은 돌다리.",
+      "economy": "남부 보급창의 군량 마차와 한령 유배촌 호송대가 반드시 거쳐 가는 남북 관도의 관문이다.",
+      "thaw": "장마철 급류가 다리 밑을 휩쓸어도 석조 아치가 버텨 보급선 단절을 막아 준다.",
+      "freeze": "다리 위 빙판에 재와 모래를 뿌리며 남북 통행 수레의 통행증을 이중 확인한다.",
+      "tension": "한령 유배촌에서 탈주하거나 밀서를 빼돌리려는 자들을 잡아내는 첫 번째 검문 지점이다.",
+      "links": [
+        "c_valley_gate",
+        "c_exile",
+        "c_herb_village",
+        "y_gorge_ferry"
+      ],
+      "factionId": "C",
+      "planSeed": 571950,
+      "districts": []
+    },
+    {
+      "id": "b_timber_port",
+      "name": "북강 벌목포구",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "B 상류 벌목·유벌(流筏) 포구",
+      "zone": "B",
+      "x": 1875,
+      "y": 231,
+      "tier": 2,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~4.5천 · 북강 상류 대삼림 목재 집하 포구",
+      "terrain": "북강 상류 급류가 잠시 넓어지는 침엽수림 분지 강안. 통나무 적치장과 목책 선착장이 길게 늘어서 있다.",
+      "economy": "동북 대삼림에서 베어 낸 거대한 전나무·낙엽송을 뗏목으로 엮어 D 북강 수운포구와 도성으로 흘려보낸다.",
+      "thaw": "강 얼음이 풀리자마자 수백 명의 부족 뗏목꾼이 위험한 급류를 타고 하류로 출항한다.",
+      "freeze": "눈길 썰매로 깊은 숲에서 원목을 강변으로 끌어내어 봄철 해빙을 기다리며 쌓아 둔다.",
+      "tension": "D 상단이 목재 값은 깎고 소금·철제 도끼 값은 올리면서 부족 벌목꾼들의 파업이 잇따르고 있다.",
+      "links": [
+        "b_mine",
+        "b_far_ne_camp",
+        "b_iron_camp"
+      ],
+      "factionId": "B",
+      "planSeed": 579869,
+      "districts": []
+    },
+    {
+      "id": "b_fur_market",
+      "name": "북방 모피 교역진",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "market",
+      "kindLabel": "B 북부 삼림 모피 장시",
+      "zone": "B",
+      "x": 1655,
+      "y": 174,
+      "tier": 2,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "계절 유동 ~4천 · B 부족↔D 상단 모피 교역 목책",
+      "terrain": "북환 산맥 북쪽 침엽수림 개활지. 원목 목책과 모피 건조대, 가죽 천막이 둘러쳐져 있다.",
+      "economy": "담비·검은여우·수달 고급 모피와 사향·약재를 소금·생철 솥·거친 베와 맞바꾸는 북방 최대 장시.",
+      "thaw": "사냥철이 끝나 장시가 한산해지며 소수의 상주 부족민만 목책을 지킨다.",
+      "freeze": "겨울 털이 오른 최고급 모피가 쏟아져 나와 1년 거래의 8할이 석 달 사이에 이루어진다.",
+      "tension": "D의 은화 공납 강요 이후 모피 두 장을 내도 옛날만큼 소금을 못 구해 부족 연합의 분노가 끓는다.",
+      "links": [
+        "b_camp_n",
+        "b_mine",
+        "d_ne"
+      ],
+      "factionId": "B",
+      "planSeed": 587788,
+      "districts": []
+    },
+    {
+      "id": "b_east_valley",
+      "name": "동삼림 수렵진",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "town",
+      "kindLabel": "B 동부 계곡 부족 본영",
+      "zone": "B",
+      "x": 2062,
+      "y": 458,
+      "tier": 2,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "부족 연합 ~3.5천 · 동부 대산맥 너머 반독립 거점",
+      "terrain": "동부 대산맥 동쪽의 깊고 넓은 침엽수 계곡. 통나무 장옥과 훈제 건조장, 낮은 목책이 둘러싸고 있다.",
+      "economy": "희귀 산림 약재·녹용·곰가죽을 모아 동부 산령 고개를 넘어 D 삼림 대집산소와 물물교환한다.",
+      "thaw": "숲이 우거져 D 관군의 진입이 불가능하며 부족 자체 회의와 수렵으로 자급한다.",
+      "freeze": "능선 눈길이 단단해지면 사냥꾼 대열이 눈신을 신고 서쪽 산령을 넘어 소금과 화살촉을 구해 온다.",
+      "tension": "은맥 광산진에서 도망친 부족민들을 숨겨 주고 있어 D 동북 산성과의 관계가 극도로 험악하다.",
+      "links": [
+        "b_pass_east",
+        "b_village_e",
+        "b_timber_port"
+      ],
+      "factionId": "B",
+      "planSeed": 595707,
+      "districts": []
+    },
+    {
+      "id": "b_nw_hunters",
+      "name": "서북 설림촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "B 서북 삼림 수렵 촌락",
+      "zone": "B",
+      "x": 1142,
+      "y": 138,
+      "tier": 3,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "인구 ~1.5천 · 초원-삼림 접경 수렵·교역촌",
+      "terrain": "북환 산맥 북서쪽, 침엽수림이 성겨지며 초원 경계로 넘어가는 한랭한 설원 언덕.",
+      "economy": "순록 사육과 덫 사냥을 겸하며, Z 초원 유목민들과 가죽·말·화살대를 은밀히 물물교환한다.",
+      "thaw": "습지대와 모기를 피해 높은 능선으로 천막을 옮겨 사냥과 채집을 이어간다.",
+      "freeze": "D의 공납 징수원을 피해 Z 오아시스 본영과 비밀리에 말과 철기를 거래하는 접점이 된다.",
+      "tension": "젊은 사냥꾼들이 D 복속을 거부하고 Z 부족들과 손을 잡으려 해 원로들과 갈등 중이다.",
+      "links": [
+        "b_camp_n",
+        "t_npass",
+        "z_oasis_hub"
+      ],
+      "factionId": "B",
+      "planSeed": 603626,
+      "districts": []
+    },
+    {
+      "id": "b_far_ne_camp",
+      "name": "상류 사냥터촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "B 극북 동부 원시 수렵촌",
+      "zone": "B",
+      "x": 2049,
+      "y": 135,
+      "tier": 3,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "인구 ~1.2천 · 북강 최상류 백모피 채집 취락",
+      "terrain": "북강 발원지 부근의 깊은 원시 침엽수림과 얼음 계곡. 외부 지도에도 드물게 표기되는 오지다.",
+      "economy": "최상품 흰담비·설표류 희귀 모피와 송진·자작나무 껍질 공예품을 북강 벌목포구로 내려보낸다.",
+      "thaw": "카누형 통나무배로 상류 지류를 오르내리며 연어류 어획과 약초 채집으로 겨울 양식을 모은다.",
+      "freeze": "반년 가까이 눈 속에 묻히지만 이때 잡은 흰 모피가 한 해 소금과 철 도끼를 전부 대어 준다.",
+      "tension": "D 세금 징수대가 상류까지 올라오려 하자 숲속 함정으로 길을 막으며 강하게 반발한다.",
+      "links": [
+        "b_timber_port"
+      ],
+      "factionId": "B",
+      "planSeed": 611545,
+      "districts": []
+    },
+    {
+      "id": "b_iron_camp",
+      "name": "동북 야철 취락",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "mine",
+      "kindLabel": "B 소택철(沼鐵) 야철지",
+      "zone": "B",
+      "x": 1782,
+      "y": 347,
+      "tier": 3,
+      "planType": "mine",
+      "hasPlan": false,
+      "meta": "인구 ~1.8천 · 습지 철광·원시 제련 야영촌",
+      "terrain": "동부 대산맥 북서 기슭의 습지 계곡. 개울 바닥의 갈철광과 숯 가마가 숲속에 숨어 있다.",
+      "economy": "품질은 거칠지만 D의 철기 통제를 벗어나 부족용 사냥 화살촉·도끼날·솥을 자체 주조한다.",
+      "thaw": "습지에서 쇠돌을 긁어모아 소형 흙화로에 숯을 넣고 밤새 풀무를 밟아 생철 덩이를 뽑는다.",
+      "freeze": "제련한 철 도구를 북방 모피 교역진과 동삼림 수렵진으로 몰래 유통한다.",
+      "tension": "D 동북 산성은 이 야철지가 부족 반란의 무기고가 될까 우려해 수시로 정찰 기병을 보낸다.",
+      "links": [
+        "b_mine",
+        "d_ne",
+        "b_timber_port"
+      ],
+      "factionId": "B",
+      "planSeed": 619464,
+      "districts": []
+    },
+    {
+      "id": "b_pass_east",
+      "name": "동부 산령 고개",
+      "tag": "가칭",
+      "cat": "terrain",
+      "vignette": "pass",
+      "kindLabel": "동부 대산맥 횡단 고개",
+      "zone": "B",
+      "x": 1825,
+      "y": 495,
+      "tier": 3,
+      "hasPlan": false,
+      "meta": "해발 고개길 · D 삼림 대집산소↔B 동삼림 관통로",
+      "terrain": "동부 대산맥 주능선이 잠시 낮아진 암반 안부. 돌무더기 길표와 바람 막이 석굴이 남아 있다.",
+      "economy": "수레는 못 다니지만 등짐꾼과 노새 행렬이 모피·약재·소금을 지고 넘는 유일한 동부 육로다.",
+      "thaw": "봄 눈사태와 진흙 경사로 짐꾼 추락 사고가 잦아 현지 길잡이 없이는 넘기 어렵다.",
+      "freeze": "살을 에는 강풍이 불어도 단단한 눈길 덕에 삼림 부족의 겨울 교역대가 가장 즐겨 이용한다.",
+      "tension": "D가 고개 서쪽 입구에 검문 목책을 세우려 하자 동부 부족들이 격렬히 저항 중이다.",
+      "links": [
+        "d_hub",
+        "b_east_valley",
+        "b_village_e"
+      ],
+      "factionId": "B",
+      "planSeed": 627383,
+      "districts": []
+    },
+    {
+      "id": "x_county_town",
+      "name": "서부 관도 현성",
+      "tag": "가칭",
+      "cat": "city",
+      "vignette": "town",
+      "kindLabel": "X 회랑 직할 현성",
+      "zone": "X",
+      "x": 88,
+      "y": 782,
+      "tier": 2,
+      "planType": "satellite",
+      "hasPlan": false,
+      "meta": "인구 ~2.4만 · X 본토 최동단 관도 행정·상업 현성",
+      "terrain": "서부 고원 회랑이 넓어지는 완만한 평지. 벽돌 성벽과 관영 역관, 거상 창고가 관도 좌우에 늘어선다.",
+      "economy": "X 본토의 비단·서적·도기·차(茶)가 모여 변경 상단으로 편성되고, 동쪽에서 들어온 모피와 말이 검수된다.",
+      "thaw": "본토 내륙 분봉왕 분쟁 여파로 세금 징수가 거칠어지며 상단 출정 허가가 지연되기 일쑤다.",
+      "freeze": "제국 조정의 엄금령 공문과 감찰관 행차가 이곳에서 호위대를 꾸려 서부 대관문으로 출발한다.",
+      "tension": "A 담당장군에게 보낼 군자금은 번번이 본토 전선으로 전용되면서 감찰 명령만 내려오는 모순의 관문이다.",
+      "links": [
+        "x_relay",
+        "x_granary_vil",
+        "x_north_watch"
+      ],
+      "factionId": "X",
+      "planSeed": 635302,
+      "districts": []
+    },
+    {
+      "id": "x_bay_port",
+      "name": "서만 조운포구",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "X 서부 해안 조운항",
+      "zone": "X",
+      "x": 74,
+      "y": 1098,
+      "tier": 2,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~1.2만 · 하구 만 북서안 조운·소금 포구",
+      "terrain": "하구 늪·만 북서쪽의 천연 만입 포구. 갯벌 수로를 따라 대형 평저선이 조수를 타고 드나든다.",
+      "economy": "X 남서 해안에서 올라온 조운 곡물과 소금을 받아 회랑 현성으로 실어 나르는 해상 보급창.",
+      "thaw": "남풍을 탄 조운선과 어선이 만을 가득 메우며 소금 창고와 선박 수리 공방이 분주하다.",
+      "freeze": "해안 갯벌 가장자리가 얼어 큰 배 입항이 줄어들면서 연안 어물과 저장 소금 거래에 의존한다.",
+      "tension": "본토 내전으로 조운선 징발이 늘어나며 A로 흘러갈 민간 소금 물량까지 크게 위축되고 있다.",
+      "links": [
+        "x_granary_vil",
+        "x_relay"
+      ],
+      "factionId": "X",
+      "planSeed": 643221,
+      "districts": []
+    },
+    {
+      "id": "x_north_watch",
+      "name": "서북 단애 초소",
+      "tag": "가칭",
+      "cat": "fortress",
+      "vignette": "citadel",
+      "kindLabel": "X 북부 절벽 경계 초소",
+      "zone": "X",
+      "x": 262,
+      "y": 634,
+      "tier": 3,
+      "planType": "fort",
+      "hasPlan": false,
+      "meta": "주둔 ~1.5천 · Z 초원 남단 감시 고원 보루",
+      "terrain": "서부 회랑 북쪽의 암반 단애 위 돌보루. 북쪽 Z 초원 고원과 동쪽 서부 단애 절벽이 이어진다.",
+      "economy": "인근 관도 현성과 역참에서 군량·땔감을 조달받는 순수 경계 요새.",
+      "thaw": "초원 유목민의 가축 방목선 이동을 망루에서 관측해 회랑 현성에 보고한다.",
+      "freeze": "본토 혼란을 틈탄 Z 소규모 기병 약탈대가 회랑 보급 수레를 덮치지 못하도록 초계한다.",
+      "tension": "정예 병력이 내륙 전선으로 차출된 뒤 노병과 지방 민병 위주로 남아 방어력이 얇아졌다.",
+      "links": [
+        "x_county_town",
+        "x_relay",
+        "t_wcliff"
+      ],
+      "factionId": "X",
+      "planSeed": 651140,
+      "districts": []
+    },
+    {
+      "id": "x_granary_vil",
+      "name": "회랑 곡창촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "X 회랑 남부 농경 취락",
+      "zone": "X",
+      "x": 120,
+      "y": 910,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~3.1천 · 관도 현성↔서만 포구 중간 농촌",
+      "terrain": "서부 고원에서 남쪽 해안 평야로 내려가는 완만한 계곡 들판. 소하천을 끼고 기름진 밭이 펼쳐진다.",
+      "economy": "밀·콩과 사료용 건초를 재배해 서부 관도 현성과 서만 조운포구를 잇는 수레 행렬을 먹여 살린다.",
+      "thaw": "해안에서 올라오는 소금 수레와 관도 상단 마부들이 묵어가는 주막거리가 활기를 띤다.",
+      "freeze": "본토 징발령을 피해 동쪽 변경으로 흘러드는 유민들이 잠시 숨을 고르는 길목이 된다.",
+      "tension": "분봉왕 분쟁에 따른 특별 군량세 부과로 농가 원성이 높아지며 상단 호위 인부로 빠지는 이가 늘었다.",
+      "links": [
+        "x_county_town",
+        "x_bay_port",
+        "x_relay"
+      ],
+      "factionId": "X",
+      "planSeed": 659059,
+      "districts": []
+    },
+    {
+      "id": "y_west_city",
+      "name": "서남 곡창 현성",
+      "tag": "가칭",
+      "cat": "city",
+      "vignette": "town",
+      "kindLabel": "Y 서부 비옥 농경 현성",
+      "zone": "Y",
+      "x": 875,
+      "y": 1248,
+      "tier": 2,
+      "planType": "satellite",
+      "hasPlan": false,
+      "meta": "인구 ~2.6만 · Y 서남부 쌀·무명 집산 현성",
+      "terrain": "온화한 남부 충적 평야 한가운데의 석성. 사방으로 관개 수로와 드넓은 논밭이 이어진다.",
+      "economy": "Y 왕조 재정을 떠받치는 서부 최대 미곡·면포 산지. 하구 염전 포구와 염로 나루진에 식량을 댄다.",
+      "thaw": "풍요로운 모내기와 춘궁기 곡물 방출로 현성 장터가 연일 북적인다.",
+      "freeze": "북방 변경의 혹한을 체감하지 못한 채 세곡을 모아 동쪽 남강과 중앙으로 보낸다.",
+      "tension": "유복한 지방 사족들은 북방 봉쇄령으로 모피·약재 값이 치솟은 데 불만을 품고 암거래를 묵인한다.",
+      "links": [
+        "y_estuary_port",
+        "y_kiln_vil",
+        "a_saltport"
+      ],
+      "factionId": "Y",
+      "planSeed": 666978,
+      "districts": []
+    },
+    {
+      "id": "y_mid_city",
+      "name": "남강 나루 현성",
+      "tag": "가칭",
+      "cat": "city",
+      "vignette": "town",
+      "kindLabel": "Y 중부 행정·문치 현성",
+      "zone": "Y",
+      "x": 1285,
+      "y": 1255,
+      "tier": 2,
+      "planType": "satellite",
+      "hasPlan": false,
+      "meta": "인구 ~2.2만 · Y 중부 관료 행정·서원 도시",
+      "terrain": "남변 산악지대 남쪽 기슭이 끝나는 비옥한 분지. 서원과 관아, 곡창이 정연하게 들어섰다.",
+      "economy": "종이·먹·서적·고급 포목과 곡물을 모아 북쪽 C 국경과 동쪽 남부 보급창으로 보내는 내륙 요충.",
+      "thaw": "중앙에서 내려온 문치 관료와 감찰관이 이곳에서 휴식한 뒤 험한 북쪽 산길에 오른다.",
+      "freeze": "C 국경으로 유배되는 몰락 사족 행렬이 마지막으로 지나가는 문명권 경계 도시다.",
+      "tension": "중앙 명분론을 옹호하는 서원 유생들과 국경 교역 재개를 청원하는 상인회가 팽팽히 맞선다.",
+      "links": [
+        "y_kiln_vil",
+        "y_gorge_ferry",
+        "c_herb_village"
+      ],
+      "factionId": "Y",
+      "planSeed": 674897,
+      "districts": []
+    },
+    {
+      "id": "y_estuary_port",
+      "name": "하구 염전 포구",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "Y 하구 천일염·염전 포구",
+      "zone": "Y",
+      "x": 440,
+      "y": 1195,
+      "tier": 2,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~1.5만 · 대륙 소금 공급의 출발지·대규모 염전항",
+      "terrain": "하구 늪·만 동쪽의 광활한 평탄 갯벌과 바둑판 염전 지대. 하류 염로 대하 남안 선착장에 맞닿는다.",
+      "economy": "천일염과 자염을 대량 생산해 하류 도선진·염로 나루진으로 올리고 Y 서남부에도 공급하는 핵심 염항.",
+      "thaw": "햇볕과 바닷바람이 좋은 늦봄~가을에 소금 산이 하얗게 쌓이며 소금 바지선이 쉴 새 없이 출항한다.",
+      "freeze": "염전 작업이 멈추면 방습 소금 창고의 빗장을 걸고 A·Y 양측 거상들과 봄철 물량 계약을 맺는다.",
+      "tension": "Y 중앙은 북방 소금 유출을 통제하려 하나, A 장군과 결탁한 염주(鹽主)들의 실리 거래를 막지 못한다.",
+      "links": [
+        "a_sw_port",
+        "a_salt_kiln",
+        "y_west_city"
+      ],
+      "factionId": "Y",
+      "planSeed": 682816,
+      "districts": []
+    },
+    {
+      "id": "y_kiln_vil",
+      "name": "남부 자기가마촌",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "Y 남부 자기·요업 취락",
+      "zone": "Y",
+      "x": 1085,
+      "y": 1212,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~3.4천 · 고품질 자기·사기 가마 마을",
+      "terrain": "서남 곡창과 남강 나루 사이의 구릉 산록. 백토와 소나무 숲이 풍부해 대형 계단식 가마가 즐비하다.",
+      "economy": "Y 사족들이 애용하는 고급 자기와 차완을 구워 내며, 일부는 암시장을 통해 D 도성까지 팔려 나간다.",
+      "thaw": "가마에서 꺼낸 자기를 짚으로 꼼꼼히 싸 수레에 실어 남강 나루 현성과 서남 현성으로 보낸다.",
+      "freeze": "겨울철에는 흙 반죽과 유약 정제, 땔감 비축에 힘쓰며 북방 상단의 선주문을 받는다.",
+      "tension": "관영 자기 납품 할당이 과중해지자 숙련 사기장들이 사설 가마로 빠져나가는 문제가 불거졌다.",
+      "links": [
+        "y_west_city",
+        "y_mid_city"
+      ],
+      "factionId": "Y",
+      "planSeed": 690735,
+      "districts": []
+    },
+    {
+      "id": "y_gorge_ferry",
+      "name": "남산 계류 나루",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "port",
+      "kindLabel": "Y 남산 계류 하항·역참",
+      "zone": "Y",
+      "x": 1461,
+      "y": 1298,
+      "tier": 3,
+      "planType": "port",
+      "hasPlan": false,
+      "meta": "인구 ~3.2천 · 남산 계류 수운·병참 환적 마을",
+      "terrain": "남산 계류가 산악을 벗어나 남부 평야로 넓어지는 강안 나루터. 수레 주차장과 목조 부두가 함께 있다.",
+      "economy": "남강 나루 현성에서 온 세곡·포목을 남부 보급창과 북쪽 남산 계류 석교로 이어 주는 환적 거점.",
+      "thaw": "강배로 실어 온 곡물을 산악용 작은 달구지와 노새 짐으로 나누어 싣느라 밤낮없이 붐빈다.",
+      "freeze": "겨울철 북쪽 국경 군량 수송이 밀릴 때마다 수백 명의 징발 짐꾼들이 이곳에서 대기한다.",
+      "tension": "보급 수송 지연 책임을 두고 남부 보급창 관리와 현성 아전들이 서로 문서를 떠넘긴다.",
+      "links": [
+        "y_mid_city",
+        "y_depot",
+        "br_south_gorge"
+      ],
+      "factionId": "Y",
+      "planSeed": 698654,
+      "districts": []
+    },
+    {
+      "id": "y_east_town",
+      "name": "동남 산록 고을",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "village",
+      "kindLabel": "Y 동남 산록 농임 취락",
+      "zone": "Y",
+      "x": 1949,
+      "y": 1285,
+      "tier": 3,
+      "planType": "village",
+      "hasPlan": false,
+      "meta": "인구 ~3.8천 · 동남 고산대 남록 차·양잠·목재 마을",
+      "terrain": "동남 고산대 남쪽 자락의 따뜻한 계곡 평지. 뽕나무밭과 차밭, 계단식 논이 겹겹이 들어섰다.",
+      "economy": "명주실·찻잎·건축 목재를 생산해 남부 보급창과 산악 관방진 후방 보급을 보조한다.",
+      "thaw": "봄 햇차 수확과 누에치기가 한창이며, 동남 산길 보수 인부들이 모여든다.",
+      "freeze": "북쪽 산악 관방진으로 올라가는 방한 솜옷과 말린 식량의 마지막 집결지 역할을 한다.",
+      "tension": "동부 국경 군역 징발이 잦아지면서 산록 마을의 일손 부족이 해마다 심해지고 있다.",
+      "links": [
+        "y_depot",
+        "c_mountain_fort"
+      ],
+      "factionId": "Y",
+      "planSeed": 706573,
+      "districts": []
+    },
+    {
+      "id": "z_horse_market",
+      "name": "서북 대마시",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "market",
+      "kindLabel": "Z 초원 다부족 대마시(馬市)",
+      "zone": "Z",
+      "x": 288,
+      "y": 255,
+      "tier": 2,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "계절 유동 ~7천 · Z 초원 최대 군마·가축 교역장",
+      "terrain": "서북 대초원 중앙의 완만한 구릉과 얕은 샘터. 계절마다 수백 동의 흰 펠트 천막이 거대한 원을 이룬다.",
+      "economy": "분열된 여러 초원 부족이 군마·양·양털·가죽을 모으고 A·D에서 넘어온 상인에게 곡물·소금·차·철솥을 사 들인다.",
+      "thaw": "초지가 푸르게 돋는 늦봄~초가을에 부족 간 혈투를 멈추는 암묵적 휴전 속에 대장시가 열린다.",
+      "freeze": "혹한기에는 장시가 접히고, 가축 피해가 큰 해엔 유력 수령들이 남하 약탈을 모의하는 집회장이 된다.",
+      "tension": "D 사절과 A 밀사가 서로 경쟁 부족에게 교역권을 달리 주어 초원 통일을 막는 치열한 첩보전 현장이다.",
+      "links": [
+        "z_camp",
+        "z_west_well",
+        "z_dry_creek",
+        "z_cliff_camp"
+      ],
+      "factionId": "Z",
+      "planSeed": 714492,
+      "districts": []
+    },
+    {
+      "id": "z_oasis_hub",
+      "name": "초원 오아시스 본영",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "nomad",
+      "kindLabel": "Z 동부 초원 샘터 본영",
+      "zone": "Z",
+      "x": 758,
+      "y": 225,
+      "tier": 2,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "부족 연합 ~4.5천 · 북풍 협로 서측 초원 기병 거점",
+      "terrain": "북환 산맥 서쪽 초원 지대의 드문 천연 샘터와 억새 습지. 사방 수십 km가 탁 트인 목초지다.",
+      "economy": "북풍 협로를 넘어 D와 B 서북 설림촌으로 오가는 말 대상단의 마지막 급수지이자 겨울 숙영지.",
+      "thaw": "풍부한 물과 풀 덕분에 수천 필의 군마를 살찌우며 동쪽 산맥 너머 정세를 살핀다.",
+      "freeze": "혹한에 강과 협로 눈길이 굳으면 정예 기병대가 D 북부를 압박하거나 밀무역을 호위하는 출격 기지가 된다.",
+      "tension": "최근 D의 공납에 반발한 B 부족 젊은 수령들과 비밀리에 접촉하며 무기·철기 확보를 노리고 있다.",
+      "links": [
+        "z_camp",
+        "z_dry_creek",
+        "t_npass",
+        "b_nw_hunters"
+      ],
+      "factionId": "Z",
+      "planSeed": 722411,
+      "districts": []
+    },
+    {
+      "id": "z_west_well",
+      "name": "서초원 우물영지",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "nomad",
+      "kindLabel": "Z 극서 초원 우물 취락",
+      "zone": "Z",
+      "x": 125,
+      "y": 165,
+      "tier": 3,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "유동 ~1.8천 · 서부 초원 깊은 석조 우물·목책",
+      "terrain": "건조한 서북 초원 끝자락에 돌로 쌓아 올린 깊은 공동 우물과 가축 우리, 이동 천막군.",
+      "economy": "초원 서쪽 너머 먼 유목 지대에서 올라오는 낙타·군마 대상단에게 물과 말린 고기를 제공한다.",
+      "thaw": "우물 사용권을 둘러싸고 여름 가뭄철마다 이웃 부족 간 소규모 마상 충돌이 벌어진다.",
+      "freeze": "눈바람을 피할 낮은 토담 우리에 양 떼를 몰아넣고 소금 덩이를 아껴 쓰며 겨울을 난다.",
+      "tension": "서부 대마시의 유력 수령이 우물 통행세를 걷으려 하면서 소부족들의 반발이 거세다.",
+      "links": [
+        "z_horse_market",
+        "z_cliff_camp"
+      ],
+      "factionId": "Z",
+      "planSeed": 730330,
+      "districts": []
+    },
+    {
+      "id": "z_cliff_camp",
+      "name": "단애 북측 목초지",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "nomad",
+      "kindLabel": "Z 남단 절벽 위 유목 영지",
+      "zone": "Z",
+      "x": 248,
+      "y": 448,
+      "tier": 3,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "유동 ~2.1천 · X 회랑 북단 감시·겨울 방목지",
+      "terrain": "서부 고원 북쪽 단애 바로 위의 바람 잦은 초원 언덕. 남쪽 X 회랑의 연기와 마차 행렬이 내려다보인다.",
+      "economy": "군마 방목과 가죽 가공을 하며, 초원 교역 목책으로 양털과 치즈류 유제품을 내다 판다.",
+      "thaw": "남향 비탈에 풀이 가장 먼저 올라와 이른 봄 초원 부족들이 앞다투어 천막을 친다.",
+      "freeze": "X 서북 단애 초소의 병력이 얇아진 틈을 노려 정찰 기병들이 절벽 샛길을 탐문한다.",
+      "tension": "X 내륙 분쟁으로 회랑 경비가 허술해졌다는 소문이 퍼지며 약탈 유혹이 커지고 있다.",
+      "links": [
+        "z_horse_market",
+        "z_camp",
+        "z_west_well"
+      ],
+      "factionId": "Z",
+      "planSeed": 738249,
+      "districts": []
+    },
+    {
+      "id": "z_dry_creek",
+      "name": "건천 유목 영지",
+      "tag": "가칭",
+      "cat": "town",
+      "vignette": "nomad",
+      "kindLabel": "Z 북부 건천 계절 영지",
+      "zone": "Z",
+      "x": 545,
+      "y": 118,
+      "tier": 3,
+      "planType": "camp",
+      "hasPlan": false,
+      "meta": "유동 ~2.4천 · 건천(乾川) 합류부 가을 집결지",
+      "terrain": "비가 올 때만 물이 흐르는 넓은 모래 건천과 억새 군락. 땅을 조금만 파도 지하수가 고인다.",
+      "economy": "가을철 가축 숫자를 헤아리고 겨울 식량용 말린 고기와 버터를 장만하는 초원 중부 회합지.",
+      "thaw": "건천 바닥에 돋아난 억새와 야생 파를 뜯기려 여러 씨족의 가축 떼가 뒤섞인다.",
+      "freeze": "동서 초원 부족 수령들이 비밀리에 모여 D와 A에 대한 공동 교역 조건을 조율하기도 한다.",
+      "tension": "부족 간 구원(舊怨)이 깊어 늘 말다툼이 일지만, 철기 부족이라는 공통 약점이 이들을 묶는다.",
+      "links": [
+        "z_horse_market",
+        "z_oasis_hub",
+        "z_camp"
+      ],
+      "factionId": "Z",
+      "planSeed": 746168,
       "districts": []
     }
   ],
@@ -2401,6 +3955,1352 @@
           788
         ],
         "label": "시차·엄금령 압박 (X→A)"
+      }
+    ],
+    "oldRoads": [
+      {
+        "id": "old_m_imperial_west",
+        "name": "서부 제국 관도",
+        "kind": "main",
+        "pts": [
+          [
+            18,
+            786
+          ],
+          [
+            88,
+            782
+          ],
+          [
+            146,
+            796
+          ],
+          [
+            205,
+            795
+          ],
+          [
+            274,
+            798
+          ],
+          [
+            344,
+            788
+          ],
+          [
+            395,
+            785
+          ],
+          [
+            456,
+            782
+          ],
+          [
+            508,
+            774
+          ],
+          [
+            555,
+            775
+          ],
+          [
+            618,
+            766
+          ],
+          [
+            668,
+            770
+          ],
+          [
+            715,
+            765
+          ],
+          [
+            776,
+            760
+          ],
+          [
+            818,
+            768
+          ],
+          [
+            858,
+            768
+          ],
+          [
+            922,
+            776
+          ],
+          [
+            990,
+            775
+          ]
+        ]
+      },
+      {
+        "id": "old_m_basin_west",
+        "name": "북분지 서부 관도",
+        "kind": "main",
+        "pts": [
+          [
+            990,
+            775
+          ],
+          [
+            1016,
+            711
+          ],
+          [
+            1046,
+            672
+          ],
+          [
+            1054,
+            622
+          ],
+          [
+            1050,
+            576
+          ],
+          [
+            1096,
+            562
+          ],
+          [
+            1145,
+            555
+          ],
+          [
+            1178,
+            512
+          ],
+          [
+            1202,
+            482
+          ],
+          [
+            1218,
+            456
+          ],
+          [
+            1284,
+            466
+          ],
+          [
+            1324,
+            480
+          ],
+          [
+            1355,
+            490
+          ]
+        ]
+      },
+      {
+        "id": "old_m_basin_ne",
+        "name": "도성·동북 공납대로",
+        "kind": "main",
+        "pts": [
+          [
+            1355,
+            490
+          ],
+          [
+            1422,
+            452
+          ],
+          [
+            1492,
+            418
+          ],
+          [
+            1560,
+            395
+          ],
+          [
+            1612,
+            348
+          ],
+          [
+            1668,
+            298
+          ],
+          [
+            1680,
+            270
+          ],
+          [
+            1752,
+            260
+          ],
+          [
+            1818,
+            240
+          ],
+          [
+            1875,
+            231
+          ]
+        ]
+      },
+      {
+        "id": "old_m_basin_south",
+        "name": "도성·남변 대로",
+        "kind": "main",
+        "pts": [
+          [
+            1355,
+            490
+          ],
+          [
+            1388,
+            558
+          ],
+          [
+            1416,
+            638
+          ],
+          [
+            1446,
+            706
+          ],
+          [
+            1518,
+            696
+          ],
+          [
+            1576,
+            688
+          ],
+          [
+            1625,
+            680
+          ]
+        ]
+      },
+      {
+        "id": "old_m_salt_artery",
+        "name": "염로 소금 수송대로",
+        "kind": "main",
+        "pts": [
+          [
+            440,
+            1195
+          ],
+          [
+            545,
+            1148
+          ],
+          [
+            652,
+            1086
+          ],
+          [
+            724,
+            1068
+          ],
+          [
+            776,
+            1052
+          ],
+          [
+            825,
+            1035
+          ],
+          [
+            788,
+            968
+          ],
+          [
+            746,
+            892
+          ],
+          [
+            730,
+            828
+          ],
+          [
+            715,
+            765
+          ]
+        ]
+      },
+      {
+        "id": "old_m_c_border",
+        "name": "남변 국경 간선로",
+        "kind": "main",
+        "pts": [
+          [
+            990,
+            775
+          ],
+          [
+            1026,
+            792
+          ],
+          [
+            1058,
+            801
+          ],
+          [
+            1106,
+            834
+          ],
+          [
+            1155,
+            860
+          ],
+          [
+            1224,
+            858
+          ],
+          [
+            1282,
+            850
+          ],
+          [
+            1330,
+            845
+          ],
+          [
+            1426,
+            848
+          ],
+          [
+            1478,
+            842
+          ],
+          [
+            1525,
+            845
+          ]
+        ]
+      },
+      {
+        "id": "old_m_y_supply",
+        "name": "남부 보급·관도",
+        "kind": "main",
+        "pts": [
+          [
+            1461,
+            1298
+          ],
+          [
+            1478,
+            1205
+          ],
+          [
+            1494,
+            1144
+          ],
+          [
+            1507,
+            1095
+          ],
+          [
+            1524,
+            1056
+          ],
+          [
+            1538,
+            1018
+          ],
+          [
+            1532,
+            932
+          ],
+          [
+            1528,
+            886
+          ],
+          [
+            1525,
+            845
+          ]
+        ]
+      },
+      {
+        "id": "old_m_y_south_gate",
+        "name": "남조 중앙 연결대로",
+        "kind": "main",
+        "pts": [
+          [
+            1706,
+            1386
+          ],
+          [
+            1710,
+            1285
+          ]
+        ]
+      },
+      {
+        "id": "old_m_y_south",
+        "name": "남방 곡창 횡단대로",
+        "kind": "main",
+        "pts": [
+          [
+            440,
+            1195
+          ],
+          [
+            585,
+            1224
+          ],
+          [
+            740,
+            1244
+          ],
+          [
+            875,
+            1248
+          ],
+          [
+            964,
+            1236
+          ],
+          [
+            1028,
+            1218
+          ],
+          [
+            1085,
+            1212
+          ],
+          [
+            1168,
+            1230
+          ],
+          [
+            1228,
+            1248
+          ],
+          [
+            1285,
+            1255
+          ],
+          [
+            1374,
+            1278
+          ],
+          [
+            1461,
+            1298
+          ],
+          [
+            1582,
+            1292
+          ],
+          [
+            1710,
+            1285
+          ],
+          [
+            1826,
+            1294
+          ],
+          [
+            1892,
+            1288
+          ],
+          [
+            1949,
+            1285
+          ]
+        ]
+      },
+      {
+        "id": "old_m_steppe_horse",
+        "name": "초원 마시 대로",
+        "kind": "main",
+        "pts": [
+          [
+            715,
+            765
+          ],
+          [
+            704,
+            686
+          ],
+          [
+            692,
+            608
+          ],
+          [
+            662,
+            536
+          ],
+          [
+            624,
+            462
+          ],
+          [
+            585,
+            395
+          ],
+          [
+            472,
+            338
+          ],
+          [
+            376,
+            294
+          ],
+          [
+            288,
+            255
+          ],
+          [
+            218,
+            214
+          ],
+          [
+            168,
+            186
+          ],
+          [
+            125,
+            165
+          ]
+        ]
+      },
+      {
+        "id": "old_l_d_south_basin",
+        "name": "남분지 곡창 소로",
+        "kind": "local",
+        "pts": [
+          [
+            1145,
+            555
+          ],
+          [
+            1142,
+            598
+          ],
+          [
+            1152,
+            642
+          ],
+          [
+            1188,
+            660
+          ],
+          [
+            1228,
+            668
+          ],
+          [
+            1284,
+            694
+          ],
+          [
+            1320,
+            712
+          ],
+          [
+            1349,
+            722
+          ],
+          [
+            1426,
+            742
+          ],
+          [
+            1482,
+            756
+          ],
+          [
+            1534,
+            766
+          ],
+          [
+            1584,
+            728
+          ],
+          [
+            1625,
+            680
+          ]
+        ]
+      },
+      {
+        "id": "old_l_d_willow",
+        "name": "버들나루·내천 서안길",
+        "kind": "local",
+        "pts": [
+          [
+            1016,
+            711
+          ],
+          [
+            1058,
+            742
+          ],
+          [
+            1106,
+            771
+          ],
+          [
+            1162,
+            728
+          ],
+          [
+            1196,
+            698
+          ],
+          [
+            1228,
+            668
+          ],
+          [
+            1258,
+            622
+          ],
+          [
+            1295,
+            568
+          ],
+          [
+            1320,
+            526
+          ],
+          [
+            1355,
+            490
+          ]
+        ]
+      },
+      {
+        "id": "old_l_d_east_kiln",
+        "name": "동분지 도기·삼림길",
+        "kind": "local",
+        "pts": [
+          [
+            1355,
+            490
+          ],
+          [
+            1418,
+            524
+          ],
+          [
+            1458,
+            548
+          ],
+          [
+            1495,
+            565
+          ],
+          [
+            1530,
+            530
+          ],
+          [
+            1555,
+            488
+          ],
+          [
+            1612,
+            512
+          ],
+          [
+            1665,
+            540
+          ],
+          [
+            1656,
+            610
+          ],
+          [
+            1625,
+            680
+          ]
+        ]
+      },
+      {
+        "id": "old_l_d_north_loop",
+        "name": "북강 수운·분지길",
+        "kind": "local",
+        "pts": [
+          [
+            1145,
+            555
+          ],
+          [
+            1126,
+            482
+          ],
+          [
+            1123,
+            404
+          ],
+          [
+            1196,
+            368
+          ],
+          [
+            1274,
+            340
+          ],
+          [
+            1296,
+            412
+          ],
+          [
+            1328,
+            450
+          ],
+          [
+            1355,
+            490
+          ]
+        ]
+      },
+      {
+        "id": "old_l_d_npass",
+        "name": "북풍 협로 산길",
+        "kind": "local",
+        "pts": [
+          [
+            1123,
+            404
+          ],
+          [
+            1106,
+            330
+          ],
+          [
+            1085,
+            255
+          ],
+          [
+            1186,
+            224
+          ],
+          [
+            1252,
+            204
+          ],
+          [
+            1310,
+            195
+          ]
+        ]
+      },
+      {
+        "id": "old_l_d_border_bridge",
+        "name": "남변 목교 연결로",
+        "kind": "local",
+        "pts": [
+          [
+            1446,
+            706
+          ],
+          [
+            1398,
+            714
+          ],
+          [
+            1349,
+            722
+          ],
+          [
+            1382,
+            748
+          ],
+          [
+            1410,
+            772
+          ],
+          [
+            1374,
+            814
+          ],
+          [
+            1330,
+            845
+          ]
+        ]
+      },
+      {
+        "id": "old_l_a_dunjeon_nw",
+        "name": "서북 둔전길",
+        "kind": "local",
+        "pts": [
+          [
+            395,
+            785
+          ],
+          [
+            450,
+            728
+          ],
+          [
+            512,
+            668
+          ],
+          [
+            594,
+            636
+          ],
+          [
+            646,
+            618
+          ],
+          [
+            692,
+            608
+          ]
+        ]
+      },
+      {
+        "id": "old_l_a_dunjeon_sw",
+        "name": "서남 둔전·염가마길",
+        "kind": "local",
+        "pts": [
+          [
+            395,
+            785
+          ],
+          [
+            430,
+            826
+          ],
+          [
+            456,
+            868
+          ],
+          [
+            476,
+            936
+          ],
+          [
+            492,
+            1004
+          ],
+          [
+            488,
+            1040
+          ],
+          [
+            485,
+            1074
+          ],
+          [
+            562,
+            1086
+          ],
+          [
+            652,
+            1086
+          ]
+        ]
+      },
+      {
+        "id": "old_l_a_dunjeon_mid",
+        "name": "평야 둔전 순환길",
+        "kind": "local",
+        "pts": [
+          [
+            555,
+            775
+          ],
+          [
+            586,
+            834
+          ],
+          [
+            625,
+            890
+          ],
+          [
+            686,
+            894
+          ],
+          [
+            746,
+            892
+          ],
+          [
+            792,
+            908
+          ],
+          [
+            834,
+            922
+          ],
+          [
+            848,
+            845
+          ],
+          [
+            858,
+            768
+          ]
+        ]
+      },
+      {
+        "id": "old_l_a_reed",
+        "name": "갈대포구 강안길",
+        "kind": "local",
+        "pts": [
+          [
+            990,
+            775
+          ],
+          [
+            956,
+            832
+          ],
+          [
+            922,
+            882
+          ],
+          [
+            882,
+            956
+          ],
+          [
+            854,
+            1002
+          ],
+          [
+            825,
+            1035
+          ]
+        ]
+      },
+      {
+        "id": "old_l_a_steppe_br",
+        "name": "초원 지류 목교길",
+        "kind": "local",
+        "pts": [
+          [
+            715,
+            765
+          ],
+          [
+            774,
+            718
+          ],
+          [
+            825,
+            672
+          ],
+          [
+            858,
+            633
+          ],
+          [
+            938,
+            608
+          ],
+          [
+            1006,
+            588
+          ],
+          [
+            1050,
+            576
+          ]
+        ]
+      },
+      {
+        "id": "old_l_c_mountain_valley",
+        "name": "남변 산간·동부 관방길",
+        "kind": "local",
+        "pts": [
+          [
+            1155,
+            860
+          ],
+          [
+            1198,
+            892
+          ],
+          [
+            1248,
+            921
+          ],
+          [
+            1306,
+            982
+          ],
+          [
+            1346,
+            1032
+          ],
+          [
+            1392,
+            1068
+          ],
+          [
+            1450,
+            1082
+          ],
+          [
+            1507,
+            1095
+          ],
+          [
+            1578,
+            1062
+          ],
+          [
+            1626,
+            1048
+          ],
+          [
+            1670,
+            1045
+          ],
+          [
+            1752,
+            1024
+          ],
+          [
+            1814,
+            1010
+          ],
+          [
+            1868,
+            997
+          ],
+          [
+            1824,
+            958
+          ],
+          [
+            1775,
+            920
+          ],
+          [
+            1868,
+            896
+          ],
+          [
+            1924,
+            878
+          ],
+          [
+            1974,
+            864
+          ]
+        ]
+      },
+      {
+        "id": "old_l_c_river_spur",
+        "name": "동강안 나루 감시길",
+        "kind": "local",
+        "pts": [
+          [
+            1525,
+            845
+          ],
+          [
+            1582,
+            808
+          ],
+          [
+            1639,
+            776
+          ]
+        ]
+      },
+      {
+        "id": "old_l_c_market_gate",
+        "name": "장시·관소 연결길",
+        "kind": "local",
+        "pts": [
+          [
+            1330,
+            845
+          ],
+          [
+            1412,
+            914
+          ],
+          [
+            1478,
+            968
+          ],
+          [
+            1538,
+            1018
+          ]
+        ]
+      },
+      {
+        "id": "old_l_b_taiga_north",
+        "name": "북방 모피·수렵로",
+        "kind": "local",
+        "pts": [
+          [
+            1142,
+            138
+          ],
+          [
+            1222,
+            162
+          ],
+          [
+            1310,
+            195
+          ],
+          [
+            1432,
+            184
+          ],
+          [
+            1546,
+            176
+          ],
+          [
+            1655,
+            174
+          ],
+          [
+            1672,
+            222
+          ],
+          [
+            1680,
+            270
+          ]
+        ]
+      },
+      {
+        "id": "old_l_b_upper_river",
+        "name": "북강 상류 사냥길",
+        "kind": "local",
+        "pts": [
+          [
+            1875,
+            231
+          ],
+          [
+            1956,
+            190
+          ],
+          [
+            2006,
+            160
+          ],
+          [
+            2049,
+            135
+          ]
+        ]
+      },
+      {
+        "id": "old_l_b_east_pass",
+        "name": "동부 산령 삼림길",
+        "kind": "local",
+        "pts": [
+          [
+            1665,
+            540
+          ],
+          [
+            1742,
+            520
+          ],
+          [
+            1825,
+            495
+          ],
+          [
+            1916,
+            480
+          ],
+          [
+            1992,
+            466
+          ],
+          [
+            2062,
+            458
+          ],
+          [
+            2024,
+            540
+          ],
+          [
+            1960,
+            625
+          ],
+          [
+            1930,
+            698
+          ],
+          [
+            1885,
+            772
+          ]
+        ]
+      },
+      {
+        "id": "old_l_b_iron_trail",
+        "name": "동북 야철 산길",
+        "kind": "local",
+        "pts": [
+          [
+            1560,
+            395
+          ],
+          [
+            1668,
+            374
+          ],
+          [
+            1782,
+            347
+          ],
+          [
+            1736,
+            308
+          ],
+          [
+            1680,
+            270
+          ]
+        ]
+      },
+      {
+        "id": "old_l_x_corridor_branch",
+        "name": "서부 회랑 남북 지선",
+        "kind": "local",
+        "pts": [
+          [
+            262,
+            634
+          ],
+          [
+            236,
+            714
+          ],
+          [
+            205,
+            795
+          ],
+          [
+            162,
+            854
+          ],
+          [
+            120,
+            910
+          ],
+          [
+            96,
+            1004
+          ],
+          [
+            74,
+            1098
+          ]
+        ]
+      },
+      {
+        "id": "old_l_y_mid_c",
+        "name": "남강·약초산촌 고갯길",
+        "kind": "local",
+        "pts": [
+          [
+            1285,
+            1255
+          ],
+          [
+            1326,
+            1172
+          ],
+          [
+            1362,
+            1118
+          ],
+          [
+            1392,
+            1068
+          ]
+        ]
+      },
+      {
+        "id": "old_l_z_oasis_loop",
+        "name": "초원 오아시스 유목로",
+        "kind": "local",
+        "pts": [
+          [
+            248,
+            448
+          ],
+          [
+            404,
+            428
+          ],
+          [
+            502,
+            412
+          ],
+          [
+            585,
+            395
+          ],
+          [
+            668,
+            314
+          ],
+          [
+            716,
+            266
+          ],
+          [
+            758,
+            225
+          ],
+          [
+            658,
+            166
+          ],
+          [
+            545,
+            118
+          ],
+          [
+            426,
+            182
+          ],
+          [
+            356,
+            218
+          ],
+          [
+            288,
+            255
+          ]
+        ]
+      },
+      {
+        "id": "old_l_z_to_npass",
+        "name": "오아시스·북풍협로길",
+        "kind": "local",
+        "pts": [
+          [
+            758,
+            225
+          ],
+          [
+            886,
+            232
+          ],
+          [
+            988,
+            246
+          ],
+          [
+            1085,
+            255
+          ]
+        ]
       }
     ]
   },

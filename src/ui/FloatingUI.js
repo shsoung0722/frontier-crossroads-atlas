@@ -85,6 +85,8 @@ export class FloatingUI {
       layersPop: document.getElementById('layers-popover'),
       chkBorders: document.getElementById('chk-borders'),
       chkTerrainLabels: document.getElementById('chk-terrainLabels'),
+      chkOldRoads: document.getElementById('chk-oldRoads'),
+      chkHamlets: document.getElementById('chk-hamlets'),
       chkRoutes: document.getElementById('chk-routes'),
       chkMilitary: document.getElementById('chk-military'),
       chkSmuggle: document.getElementById('chk-smuggle'),
@@ -120,6 +122,7 @@ export class FloatingUI {
       dtabTerrain: document.getElementById('dtab-terrain'),
 
       toast: document.getElementById('toast'),
+      themeMeta: document.querySelector('meta[name="theme-color"]'),
     };
 
     this._bindStaticControls();
@@ -193,10 +196,13 @@ export class FloatingUI {
 
     // Layers checkboxes
     const bindLayer = (input, key) => {
+      if (!input) return;
       input.addEventListener('change', () => actions.setLayer(key, input.checked));
     };
     bindLayer(el.chkBorders, 'borders');
     bindLayer(el.chkTerrainLabels, 'terrainLabels');
+    bindLayer(el.chkOldRoads, 'oldRoads');
+    bindLayer(el.chkHamlets, 'hamlets');
     bindLayer(el.chkRoutes, 'routes');
     bindLayer(el.chkMilitary, 'military');
     bindLayer(el.chkSmuggle, 'smuggle');
@@ -238,6 +244,9 @@ export class FloatingUI {
 
   openDrawer(tab) {
     if (tab) this.activeTab = tab;
+    if (this.activeTab === 'factions' && this.actions.getState().editor.active) {
+      this.actions.ensureBordersVisible?.();
+    }
     this.drawerOpen = true;
     this.el.drawer.classList.remove('is-closed');
     this.syncToolbar();
@@ -252,6 +261,9 @@ export class FloatingUI {
 
   setTab(tab) {
     this.activeTab = tab;
+    if (tab === 'factions' && this.actions.getState().editor.active) {
+      this.actions.ensureBordersVisible?.();
+    }
     this.syncToolbar();
     this.renderDrawer();
   }
@@ -294,6 +306,9 @@ export class FloatingUI {
     el.stylePure.classList.toggle('is-active', state.styleMode === 1);
     el.styleNight.classList.toggle('is-active', state.styleMode === 2);
     document.documentElement.classList.toggle('night', state.styleMode === 2);
+    if (el.themeMeta) {
+      el.themeMeta.setAttribute('content', state.styleMode === 2 ? '#141d20' : '#f3ebda');
+    }
 
     el.seasonThaw.classList.toggle('is-active', state.season === 'thaw');
     el.seasonFreeze.classList.toggle('is-active', state.season === 'freeze');
@@ -305,13 +320,15 @@ export class FloatingUI {
     el.dtabFactions.classList.toggle('is-active', this.activeTab === 'factions');
     el.dtabTerrain.classList.toggle('is-active', this.activeTab === 'terrain');
 
-    el.chkBorders.checked = !!state.layers.borders;
-    el.chkTerrainLabels.checked = !!state.layers.terrainLabels;
-    el.chkRoutes.checked = !!state.layers.routes;
-    el.chkMilitary.checked = !!state.layers.military;
-    el.chkSmuggle.checked = !!state.layers.smuggle;
-    el.chkMist.checked = !!state.layers.mist;
-    el.chkGrid.checked = !!state.layers.grid;
+    if (el.chkBorders) el.chkBorders.checked = !!state.layers.borders;
+    if (el.chkTerrainLabels) el.chkTerrainLabels.checked = !!state.layers.terrainLabels;
+    if (el.chkOldRoads) el.chkOldRoads.checked = !!state.layers.oldRoads;
+    if (el.chkHamlets) el.chkHamlets.checked = !!state.layers.hamlets;
+    if (el.chkRoutes) el.chkRoutes.checked = !!state.layers.routes;
+    if (el.chkMilitary) el.chkMilitary.checked = !!state.layers.military;
+    if (el.chkSmuggle) el.chkSmuggle.checked = !!state.layers.smuggle;
+    if (el.chkMist) el.chkMist.checked = !!state.layers.mist;
+    if (el.chkGrid) el.chkGrid.checked = !!state.layers.grid;
   }
 
   updateHud(cam, cursorWorld, terrainSample) {
@@ -344,7 +361,7 @@ export class FloatingUI {
       el.hudTelemetry.textContent = `E ${ex.toLocaleString()} · N ${ny.toLocaleString()} km · ${elevStr}`;
     }
 
-    el.scaleCityNote.style.display = cam.zoom >= 5.5 ? 'block' : 'none';
+    el.scaleCityNote.style.display = cam.zoom >= 6.0 ? 'block' : 'none';
   }
 
   // Helper: arm 1 undo snapshot per input field edit session so typing is smooth

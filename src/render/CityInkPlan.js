@@ -11,9 +11,14 @@
 //   - Interactive district highlighting & hit-testing on the canvas
 // ============================================================================
 
-import { makeRng, strokeHandInked } from './InkBrush.js';
+import { makeRng, strokeHandInked, drawPaperInkText } from './InkBrush.js';
 
 const PLAN_CACHE = new Map();
+
+function citySmoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
 // Deterministically generate organic urban blocks & roof compounds per city
 function getCityLayout(place) {
@@ -457,32 +462,54 @@ export function drawCityInkPlan(ctx, place, worldToScreen, pxPerKm, opts = {}) {
       drawInkRoof(ctx, dx + dw * 0.22, dy - dh * 0.17, dw * 0.24, dh * 0.30, 0, P.inkSoft, P.roof, P.roofHi, false);
     }
 
-    // Crisp calligraphic district label
-    const fontSize = Math.max(10, Math.min(14, u * 0.44));
-    ctx.font = `${(isSel || d.kind === 'palace') ? '700' : '600'} ${fontSize}px "Noto Serif KR", "Gowun Batang", "Batang", Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3.4;
-    ctx.strokeStyle = P.labelHalo;
-    ctx.fillStyle = (isSel || isHov) ? P.seal : P.ink;
-    const labelY = (d.kind === 'palace' || d.kind === 'warehouse') ? dy + dh * 0.21 : dy;
-    ctx.strokeText(d.name, dx, labelY);
-    ctx.fillText(d.name, dx, labelY);
+    // Paper-soaked woodblock district label (multiply ink + soft feathered paper breath)
+    const paperTone = night ? 'rgba(18, 26, 29, 0.58)' : 'rgba(243, 236, 220, 0.58)';
+    const maxFitFs = (dw * 0.86) / Math.max(2, (d.name || '').length);
+    const fontSize = Math.min(20, u * 0.38, maxFitFs);
+    if (fontSize >= 6.0 && d.name) {
+      const lblFade = citySmoothstep(6.0, 9.0, fontSize);
+      const labelY = (d.kind === 'palace' || d.kind === 'warehouse') ? dy + dh * 0.21 : dy;
+      ctx.save();
+      ctx.globalAlpha = 1;
+      drawPaperInkText(ctx, d.name, dx, labelY, {
+        fontSize,
+        fontWeight: (isSel || d.kind === 'palace') ? '700' : '600',
+        color: (isSel || isHov) ? P.seal : P.ink,
+        paperTone,
+        alpha: alpha * lblFade,
+        night,
+        align: 'center',
+        baseline: 'middle',
+        softClear: true,
+        letterSpacing: fontSize >= 11 ? fontSize * 0.04 : 0,
+      });
+      ctx.restore();
+    }
     ctx.restore();
   }
 
-  // 10. Elegant Calligraphic City Blueprint Cartouche above the North Wall
-  const titleSize = Math.max(13, Math.min(20, u * 0.62));
-  ctx.font = `700 ${titleSize}px "Noto Serif KR", "Gowun Batang", "Batang", Georgia, serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.lineWidth = 4.2;
-  ctx.strokeStyle = P.labelHalo;
-  ctx.fillStyle = P.ink;
-  const titleText = `${place.name} 도성도`;
-  const ty = cy - hh - u * 1.15;
-  ctx.strokeText(titleText, cx, ty);
-  ctx.fillText(titleText, cx, ty);
+  // 10. Paper-soaked Woodblock City Blueprint Cartouche above the North Wall
+  const titlePaperTone = night ? 'rgba(18, 26, 29, 0.58)' : 'rgba(243, 236, 220, 0.58)';
+  const titleSize = Math.min(34, u * 0.65);
+  if (titleSize >= 8.0) {
+    const titleText = `${place.name} 도성도`;
+    const ty = cy - hh - u * 1.15;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    drawPaperInkText(ctx, titleText, cx, ty, {
+      fontSize: titleSize,
+      fontWeight: '700',
+      color: P.ink,
+      paperTone: titlePaperTone,
+      alpha: alpha * citySmoothstep(8.0, 12.0, titleSize),
+      night,
+      align: 'center',
+      baseline: 'bottom',
+      softClear: true,
+      letterSpacing: titleSize * 0.07,
+    });
+    ctx.restore();
+  }
 
   ctx.restore();
 }

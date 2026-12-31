@@ -14,7 +14,8 @@
 
 import { PaperInkRenderer } from './gl/PaperInkRenderer.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
-import { hitTestCityDistrict } from './render/CityInkPlan.js';
+import { hitTestCityDistrict, getCityUnitKm } from './render/CityInkPlan.js';
+import { getPlaceHitRadiusPx } from './render/WoodblockVignette.js';
 import { LiveEditor } from './editor/LiveEditor.js';
 import { FloatingUI } from './ui/FloatingUI.js';
 
@@ -62,13 +63,14 @@ async function bootstrap() {
 
   const glRenderer = new PaperInkRenderer(glCanvas);
   const ovRenderer = new OverlayRenderer(ovCanvas);
+  const demSampler = (wx, wy) => glRenderer.sampleTerrainAt(wx, wy);
 
   let baseWorldData = await loadInitialData();
   let worldData = clone(baseWorldData);
 
   const phys0 = getPhysicalViewport();
 
-  // Camera & View State
+  // Camera & View State (Pure Antique Woodblock Atlas defaults)
   const state = {
     viewW: phys0.w,
     viewH: phys0.h,
@@ -82,10 +84,12 @@ async function bootstrap() {
     seasonMix: 0.0,
     targetSeasonMix: 0.0,
     layers: {
-      borders: true,
+      borders: false,
       terrainLabels: true,
-      routes: true,
-      military: true,
+      oldRoads: true,
+      hamlets: true,
+      routes: false,
+      military: false,
       smuggle: false,
       mist: true,
       grid: false,
@@ -292,6 +296,17 @@ async function bootstrap() {
     ui.openDrawer('detail');
   }
 
+  function ensureBordersVisibleForEdit() {
+    if (!state.layers.borders) {
+      state.layers.borders = true;
+      dirtyOverlay = true;
+      if (ui) {
+        ui.syncToolbar();
+        ui.showToast('세력·국경 레이어를 표시했습니다');
+      }
+    }
+  }
+
   function focusDistrict(placeId, districtId) {
     const p = worldData.places.find((x) => x.id === placeId);
     if (!p) return;
@@ -299,7 +314,7 @@ async function bootstrap() {
     state.selectedPlaceId = placeId;
     state.selectedDistrictId = districtId;
     if (d) {
-      const unitKm = p.planType === 'capital' ? 4.8 : (p.planType === 'garrison' ? 4.0 : 3.2);
+      const unitKm = getCityUnitKm(p);
       flyTo(p.x + d.rx * unitKm, p.y + d.ry * unitKm, Math.max(state.zoom, 24));
     } else {
       flyTo(p.x, p.y, 22);
@@ -314,6 +329,9 @@ async function bootstrap() {
     state.selectedPlaceId = null;
     state.selectedDistrictId = null;
     editor.select('faction', fid);
+    if (editor.active) {
+      ensureBordersVisibleForEdit();
+    }
     if (fac.labelPos) {
       flyTo(fac.labelPos[0], fac.labelPos[1], Math.min(state.zoom, 1.8));
     }
@@ -370,10 +388,11 @@ async function bootstrap() {
       cx: WORLD_W * 0.5,
       cy: WORLD_H * 0.5,
       pxPerKm: 1.0,
-      zoom: 1.8,
+      zoom: 1.95,
       styleMode: state.styleMode,
       season: state.season,
       layers: state.layers,
+      demSampler,
       selectedPlaceId: null,
       hoveredPlaceId: null,
       selectedDistrictId: null,
@@ -414,6 +433,7 @@ async function bootstrap() {
       ui.syncToolbar();
       if (!fast) ui.renderDrawer();
     },
+    ensureBordersVisible: ensureBordersVisibleForEdit,
     toggleRotateMode,
     toggleEditMode: (force) => {
       editor.toggle(force);
@@ -421,7 +441,11 @@ async function bootstrap() {
         state.measureMode = false;
         state.measurePts = [];
         ui.openDrawer('detail');
-        ui.showToast('라이브 편집 모드 — 지명·국경·거점을 클릭하거나 드래그해 수정하세요');
+        if (editor.selectedType === 'faction' || ui.activeTab === 'factions') {
+          ensureBordersVisibleForEdit();
+        } else {
+          ui.showToast('라이브 편집 모드 — 지명·국경·거점을 클릭하거나 드래그해 수정하세요');
+        }
       } else {
         ui.showToast('탐색 모드로 돌아왔습니다');
       }
@@ -440,6 +464,7 @@ async function bootstrap() {
     addFactionAtCenter: () => {
       if (!editor.active) editor.toggle(true);
       editor.addFaction(state.cx, state.cy);
+      ensureBordersVisibleForEdit();
       ui.openDrawer('detail');
     },
     addTerrainLabelAtCenter: () => {
@@ -642,6 +667,7 @@ async function bootstrap() {
 
     // Mouse hover feedback (skip hover churn for touch)
     if (e.pointerType === 'touch') return;
+    const ppkHover = getPxPerKm();
     let nextHovPlace = null;
     let nextHovDist = null;
     if (state.zoom >= 6.5) {
@@ -656,12 +682,14 @@ async function bootstrap() {
       }
     }
     if (!nextHovDist) {
-      let bestDist = 18;
+      let bestDist = Infinity;
       for (const p of worldData.places) {
         if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
+        if (p.hasPlan && state.zoom >= 9.0 && !editor.active) continue;
         const [px, py] = w2s(p.x, p.y);
+        const hitR = getPlaceHitRadiusPx(p, ppkHover, false);
         const dist = Math.hypot(sx - px, sy - py);
-        if (dist < bestDist) { bestDist = dist; nextHovPlace = p.id; }
+        if (dist <= hitR && dist < bestDist) { bestDist = dist; nextHovPlace = p.id; }
       }
     }
     if (nextHovPlace !== state.hoveredPlaceId || nextHovDist !== state.hoveredDistrictId) {
@@ -702,6 +730,7 @@ async function bootstrap() {
       const [sx, sy] = clientToStage(e.clientX, e.clientY);
       const [wx, wy] = s2w(sx, sy);
       const isTouch = e.pointerType === 'touch';
+      const ppkClick = getPxPerKm();
 
       // Measure tool click
       if (state.measureMode) {
@@ -728,26 +757,30 @@ async function bootstrap() {
         }
       }
 
-      // Settlement icon tap / click (larger touch target for mobile fingers!)
+      // Settlement vignette tap / click using world-space hit radius
       let bestPlace = null;
-      let bestDist = isTouch ? 30 : 20;
+      let bestDist = Infinity;
       for (const p of worldData.places) {
         if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
+        if (p.hasPlan && state.zoom >= 9.0 && !editor.active) continue;
         const [px, py] = w2s(p.x, p.y);
+        const hitR = getPlaceHitRadiusPx(p, ppkClick, isTouch);
         const dist = Math.hypot(sx - px, sy - py);
-        if (dist < bestDist) { bestDist = dist; bestPlace = p; }
+        if (dist <= hitR && dist < bestDist) { bestDist = dist; bestPlace = p; }
       }
       if (bestPlace) {
         selectPlace(bestPlace.id, false);
         return;
       }
 
-      // Faction seal/title click
-      if (state.layers.borders && state.zoom < 4.6) {
+      // Faction seal/title click (when borders overlay is visible)
+      if (state.layers.borders && state.zoom < 5.6) {
+        const halfW = Math.max(isTouch ? 74 : 64, 86 * ppkClick);
+        const halfH = Math.max(isTouch ? 28 : 22, 24 * ppkClick);
         for (const fac of worldData.factions) {
           if (!fac.labelPos) continue;
           const [fx, fy] = w2s(fac.labelPos[0], fac.labelPos[1]);
-          if (Math.abs(sx - fx) <= (isTouch ? 74 : 64) && Math.abs(sy - fy) <= (isTouch ? 28 : 22)) {
+          if (Math.abs(sx - fx) <= halfW && Math.abs(sy - fy) <= halfH) {
             selectFaction(fac.id);
             return;
           }
@@ -904,6 +937,7 @@ async function bootstrap() {
         styleMode: state.styleMode,
         season: state.season,
         layers: state.layers,
+        demSampler,
         selectedPlaceId: state.selectedPlaceId,
         hoveredPlaceId: state.hoveredPlaceId,
         selectedDistrictId: state.selectedDistrictId,
@@ -957,6 +991,7 @@ async function bootstrap() {
     getData: () => worldData,
     getState: () => ({
       zoom: state.zoom,
+      pxPerKm: getPxPerKm(),
       cx: state.cx,
       cy: state.cy,
       viewW: state.viewW,
@@ -964,6 +999,7 @@ async function bootstrap() {
       forceLandscape: state.forceLandscape,
       styleMode: state.styleMode,
       season: state.season,
+      layers: { ...state.layers },
       selectedPlaceId: state.selectedPlaceId,
       selectedDistrictId: state.selectedDistrictId,
       editActive: editor.active,
