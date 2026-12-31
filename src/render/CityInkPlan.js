@@ -88,27 +88,28 @@ export function resolveSettlementArchetype(place) {
   if (v === 'bridge_wood' || cat === 'bridge') return 'bridge_wood';
   if (v === 'pass' || cat === 'terrain' || cat === 'landmark') return 'pass';
 
-  if (name.includes('역참') || kind.includes('역참')) return 'relay';
-  if (v === 'dunjeon' || name.includes('둔전')) return 'dunjeon';
+  const txt = `${name} ${kind}`;
+  if (txt.includes('역참')) return 'relay';
+  if (v === 'dunjeon' || txt.includes('둔전')) return 'dunjeon';
 
-  if (v === 'nomad' || (place.zone === 'Z' && (name.includes('유목') || name.includes('초원') || name.includes('목초') || name.includes('우물')))) {
-    if (v === 'market' || name.includes('대마시')) return 'market';
+  if (v === 'nomad' || (place.zone === 'Z' && (txt.includes('유목') || txt.includes('초원') || txt.includes('목초') || txt.includes('우물') || txt.includes('오아시스') || txt.includes('건천')))) {
+    if (v === 'market' || txt.includes('대마시')) return 'market';
     return 'nomad';
   }
 
-  if (v === 'market' || name.includes('장시') || name.includes('마시') || name.includes('집산')) return 'market';
-  if (v === 'port' || name.includes('포구') || name.includes('나루') || name.includes('도선')) return 'port';
-  if (v === 'mine' || name.includes('광산') || name.includes('철광') || name.includes('야철')) return 'mine';
+  if (v === 'market' || txt.includes('장시') || txt.includes('마시') || txt.includes('집산')) return 'market';
+  if (v === 'port' || txt.includes('포구') || txt.includes('나루') || txt.includes('도선') || txt.includes('염전항')) return 'port';
+  if (v === 'mine' || txt.includes('광산') || txt.includes('철광') || txt.includes('야철')) return 'mine';
 
-  if (v === 'gate' || name.includes('관소') || name.includes('관문')) return 'gate';
+  if (v === 'gate' || txt.includes('관소') || txt.includes('관문')) return 'gate';
   if (v === 'mountain') return 'mountain';
   if (v === 'garrison') return 'garrison';
-  if (v === 'citadel' || name.includes('보루') || name.includes('목책') || name.includes('초소') || name.includes('보급창')) return 'fort_post';
+  if (v === 'citadel' || txt.includes('보루') || txt.includes('목책') || txt.includes('초소') || txt.includes('보급창') || txt.includes('병참창')) return 'fort_post';
 
-  if (v === 'town' || name.includes('현성') || name.includes('읍') || name.includes('수렵진')) return 'town';
+  if (v === 'town' || txt.includes('현성') || txt.includes('읍') || txt.includes('수렵진') || txt.includes('수렵 본영')) return 'town';
 
-  if (name.includes('수차')) return 'village_watermill';
-  if (name.includes('가마') || name.includes('채석') || name.includes('염가마')) return 'village_kiln';
+  if (txt.includes('수차')) return 'village_watermill';
+  if (txt.includes('가마') || txt.includes('채석') || txt.includes('염가마') || txt.includes('자염')) return 'village_kiln';
   return 'village_rural';
 }
 
@@ -130,19 +131,21 @@ export function getCityUnitKm(place) {
 export function getPlanTitleSuffix(place) {
   const arch = resolveSettlementArchetype(place);
   const name = String(place?.name || '');
+  const kind = String(place?.kindLabel || '');
+  const txt = `${name} ${kind}`;
   switch (arch) {
     case 'capital': return '도성도';
-    case 'gate': return name.includes('관소') ? '관소도' : '관문도';
+    case 'gate': return txt.includes('관소') ? '관소도' : '관문도';
     case 'mountain': return '산성도';
     case 'garrison':
     case 'riverfort':
     case 'citadel': return '성곽도';
-    case 'fort_post': return name.includes('보급창') ? '병참도' : (name.includes('목책') ? '목책도' : '보루도');
+    case 'fort_post': return (txt.includes('보급창') || txt.includes('병참창')) ? '병참도' : (txt.includes('목책') ? '목책도' : '보루도');
     case 'relay': return '역참도';
-    case 'town': return name.includes('수렵') ? '본영도' : '읍성도';
+    case 'town': return txt.includes('수렵') ? '본영도' : '읍성도';
     case 'dunjeon': return '영채도';
     case 'port':
-    case 'confluence': return name.includes('나루') || name.includes('도선') ? '나루도' : '포구도';
+    case 'confluence': return (txt.includes('나루') || txt.includes('도선')) ? '나루도' : '포구도';
     case 'market': return '장시도';
     case 'nomad': return '영지도';
     case 'mine': return '광산도';
@@ -159,11 +162,11 @@ export function getPlanTitle(place) {
   const suffix = getPlanTitleSuffix(place);
   const stem = suffix.endsWith('도') ? suffix.slice(0, -1) : suffix;
 
-  // Natural compound endings that take direct "도" (e.g. 북분지 도성도, 서부 관도 역참도, 버들나루도, 합수 석교·부교도)
+  // Natural compound endings that take direct "도" (e.g. 설벽산성도, 삼합 부석교도, 현령 고개도, 사르탄 대마시도)
   const directEndings = [
-    '도성', '역참', '나루', '포구', '협로', '협곡', '절벽', '고개',
+    '도성', '역참', '나루', '포구', '협로', '협곡', '절벽', '고개', '령',
     '관문', '관소', '산성', '강성', '주둔성', '부속성', '현성', '읍성',
-    '석교', '목교', '부교', '장시', '대마시', '본영', '영지', '목책',
+    '석교', '목교', '부교', '홍교', '장시', '대마시', '본영', '영지', '목책',
     '보루', '초소', '보급창', '도선장', '도선진', '여울진', '광산진', '나루진', '교역진', '수렵진', '감시진', '관방진', '집산소',
   ];
   for (const end of directEndings) {
@@ -202,10 +205,12 @@ export function getEffectiveDistricts(place) {
   if (_CP_DISTRICT_CACHE.has(key)) return _CP_DISTRICT_CACHE.get(key);
 
   const name = String(place.name || '');
+  const kind = String(place.kindLabel || '');
+  const txt = `${name} ${kind}`;
   let list = [];
 
   if (arch === 'relay') {
-    const isCav = name.includes('마구') || name.includes('기병');
+    const isCav = txt.includes('마구') || txt.includes('기병');
     list = [
       { id: 'auto_hall', name: isCav ? '기병 역관' : '역관·객사', kind: 'palace', rx: -0.65, ry: -1.78, rw: 2.85, rh: 1.72,
         desc: '파발 공문 접수와 관원·사절 숙박을 맡는 역참의 중심 기와 중정.' },
@@ -217,8 +222,8 @@ export function getEffectiveDistricts(place) {
         desc: isCav ? '북방 초원 지평선을 살피는 목조 망루와 봉수 신호대.' : '부러진 수레바퀴와 말편자를 손보는 역참 서측 정비 마당.' },
     ];
   } else if (arch === 'town') {
-    const isKiln = name.includes('도기');
-    const isHunt = name.includes('수렵');
+    const isKiln = txt.includes('도기');
+    const isHunt = txt.includes('수렵');
     list = [
       { id: 'auto_yamen', name: isHunt ? '부족 본영' : '현아·관아', kind: 'palace', rx: 0, ry: -2.2, rw: 3.0, rh: 1.8,
         desc: isHunt ? '동부 삼림 수렵 부족들이 물자와 사냥 권역을 조율하는 목조 본영.' : '고을의 조세·치안·호적을 관장하는 읍성 중심 기와 관아.' },
@@ -232,16 +237,16 @@ export function getEffectiveDistricts(place) {
   } else if (arch === 'village_watermill') {
     list = [
       { id: 'auto_mill', name: '물레방앗간', kind: 'watermill', rx: 1.95, ry: -1.0, rw: 2.55, rh: 1.75,
-        desc: '분지 내천의 급한 물살로 곡식을 찧고 기름을 짜는 대형 수차 방앗간.' },
+        desc: '성천의 급한 물살로 곡식을 찧고 기름을 짜는 대형 수차 방앗간.' },
       { id: 'auto_tree', name: '당산·우물터', kind: 'plaza', rx: -0.7, ry: -0.45, rw: 2.25, rh: 1.55,
         desc: '마을 한가운데 큰 느티나무 그늘과 공동 우물이 자리한 쉼터.' },
       { id: 'auto_lane', name: '초가 안길', kind: 'ward', rx: -2.05, ry: 1.75, rw: 2.9, rh: 1.65,
         desc: '텃밭 울타리와 헛간이 맞붙은 농가의 구불구불한 흙길 골목.' },
     ];
   } else if (arch === 'village_kiln') {
-    const isQuarry = name.includes('채석');
-    const isSalt = name.includes('염가마');
-    const isChar = name.includes('숯');
+    const isQuarry = txt.includes('채석');
+    const isSalt = txt.includes('염가마') || txt.includes('자염');
+    const isChar = txt.includes('숯');
     list = [
       { id: 'auto_kiln', name: isQuarry ? '단애 채석장' : (isSalt ? '자염 가마' : (isChar ? '숯가마터' : '기와 등요')), kind: 'kiln', rx: -1.85, ry: -1.55, rw: 2.75, rh: 1.75,
         desc: isQuarry ? '성벽과 석교용 화강암을 깎아내는 계단식 채석 절벽.' : (isSalt ? '바닷물을 가마솥에 끓여 소금을 굽는 연기가 피어오르는 염막.' : '경사면을 따라 지은 전통 가마와 연기가 오르는 굴뚝 군락.') },
@@ -251,9 +256,9 @@ export function getEffectiveDistricts(place) {
         desc: '도공·석공·인부들이 모여 사는 울타리 초가 취락과 우물터.' },
     ];
   } else if (arch === 'village_rural') {
-    const isForest = place.zone === 'B' || name.includes('삼림') || name.includes('수렵') || name.includes('사냥') || name.includes('설림');
-    const isOrchard = name.includes('과수') || name.includes('약초');
-    const isReed = name.includes('갈대');
+    const isForest = place.zone === 'B' || txt.includes('삼림') || txt.includes('수렵') || txt.includes('사냥') || txt.includes('설림');
+    const isOrchard = txt.includes('과수') || txt.includes('약초');
+    const isReed = txt.includes('갈대');
     list = [
       { id: 'auto_plaza', name: isForest ? '부족 모닥불터' : '당산·우물터', kind: 'plaza', rx: -0.35, ry: -0.45, rw: 2.35, rh: 1.55,
         desc: isForest ? '사냥감을 나누고 겨울 땔감을 쌓아 두는 삼림 촌락의 중심 공터.' : '수백 년 된 당산나무와 돌우물 둘레로 길손과 마을 사람이 모이는 마당.' },
@@ -263,20 +268,20 @@ export function getEffectiveDistricts(place) {
         desc: isForest ? '잡아 온 짐승 가죽과 건육을 손질하는 목조 건조대.' : (isOrchard ? '산록 과실과 채취한 약초를 말려 묶어 두는 채반 마당.' : (isReed ? '강변 갈대숲 사이에 댄 작은 나룻배와 어구 보관처.' : '수확한 벼와 잡곡을 털고 쌓아 두는 햇볕 바른 공동 타작터.')) },
     ];
   } else if (arch === 'dunjeon') {
-    const isHQ = name.includes('본영');
+    const isHQ = txt.includes('본영');
     list = [
       { id: 'auto_cmd', name: isHQ ? '둔전 본영' : '둔전 감관소', kind: 'palace', rx: 0, ry: -1.85, rw: 2.85, rh: 1.65,
         desc: '군농(軍農) 둔전의 종자 배분·수확량·경계 근무를 지휘하는 목책 내 관사.' },
       { id: 'auto_drill', name: '병영·연병장', kind: 'paddock', rx: -2.25, ry: 0.45, rw: 2.35, rh: 1.55,
         desc: '농한기와 비상시 무장 훈련을 치르는 단단히 다진 흙 연병장과 병사 숙소.' },
       { id: 'auto_gran', name: '군량·농기구고', kind: 'warehouse', rx: 2.3, ry: 0.45, rw: 2.35, rh: 1.55,
-        desc: '전초 주둔성으로 보낼 군량미와 철제 보습·병기를 함께 보관하는 창고.' },
+        desc: '영삭성으로 보낼 군량미와 철제 보습·병기를 함께 보관하는 창고.' },
       { id: 'auto_fld', name: '군농 둔전촌', kind: 'ward', rx: 0.1, ry: 2.55, rw: 3.1, rh: 1.25,
         desc: '관개 수로 남쪽으로 늘어선 둔전병 가족들의 초가 살림집과 작업 마당.' },
     ];
   } else if (arch === 'port') {
-    const isSalt = name.includes('염전');
-    const isTimber = name.includes('벌목');
+    const isSalt = txt.includes('염전');
+    const isTimber = txt.includes('벌목');
     list = [
       { id: 'auto_pier', name: isTimber ? '유벌 선착장' : '선착장·부두', kind: 'port', rx: 0.15, ry: 2.35, rw: 3.1, rh: 1.45,
         desc: isTimber ? '상류에서 띄워 보낸 통나무 뗏목을 묶어 올리는 목조 잔교.' : '강배와 조운선이 짐을 싣고 내리는 석축 부두와 목조 잔교.' },
@@ -286,8 +291,8 @@ export function getEffectiveDistricts(place) {
         desc: '물때와 도선을 기다리는 상인과 뱃사공들이 북적이는 강안 주막 골목.' },
     ];
   } else if (arch === 'market') {
-    const isHorse = name.includes('마시');
-    const isFur = name.includes('모피') || name.includes('삼림');
+    const isHorse = txt.includes('마시');
+    const isFur = txt.includes('모피') || txt.includes('삼림');
     list = [
       { id: 'auto_sq', name: '노천 장터', kind: 'market', rx: 0, ry: 0.15, rw: 3.3, rh: 1.85,
         desc: '차일을 친 수십 개의 목조 좌판이 줄지어 선 교역 거점의 중심 광장.' },
@@ -299,7 +304,7 @@ export function getEffectiveDistricts(place) {
         desc: '장날 전후로 원거리 대상단이 묵어가는 숙박 객주와 마방 골목.' },
     ];
   } else if (arch === 'nomad') {
-    const hasWater = name.includes('오아시스') || name.includes('우물') || name.includes('건천');
+    const hasWater = txt.includes('오아시스') || txt.includes('우물') || txt.includes('건천');
     list = [
       { id: 'auto_chief', name: '수령 대천막', kind: 'palace', rx: 0, ry: -1.05, rw: 2.5, rh: 1.65,
         desc: '말꼬리 군기(둑기)가 나부끼는 부족장 대천막과 부족 회의 마당.' },
@@ -318,7 +323,7 @@ export function getEffectiveDistricts(place) {
         desc: '갱부와 대장장이, 경비 인력이 함께 기거하는 산간 숙소 군락.' },
     ];
   } else if (arch === 'fort_post' || arch === 'gate' || arch === 'mountain' || arch === 'garrison' || arch === 'citadel') {
-    const isDepot = name.includes('보급창');
+    const isDepot = txt.includes('보급창') || txt.includes('병참창');
     list = [
       { id: 'auto_hq', name: isDepot ? '병참 감관청' : '지휘소·망루', kind: 'palace', rx: 0, ry: -1.75, rw: 2.75, rh: 1.6,
         desc: isDepot ? '전선으로 보낼 군량·피복·병기를 출납하는 후방 병참 지휘청.' : '주변 요충지와 국경선을 한눈에 내려다보는 성루 지휘소.' },

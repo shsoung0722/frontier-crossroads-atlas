@@ -37,7 +37,7 @@ async function loadInitialData() {
   if (window.__EMBEDDED_WORLD_DATA__) {
     return clone(window.__EMBEDDED_WORLD_DATA__);
   }
-  const res = await fetch('./world_map_data.json?v=4', { cache: 'no-cache' });
+  const res = await fetch('./world_map_data.json?v=5', { cache: 'no-cache' });
   if (res.ok) return await res.json();
   const res2 = await fetch('/api/world-data', { cache: 'no-store' });
   return await res2.json();

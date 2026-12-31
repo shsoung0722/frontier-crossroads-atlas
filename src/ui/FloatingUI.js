@@ -431,12 +431,28 @@ export class FloatingUI {
       const zoomCta = getZoomCtaLabel(place);
       const targetInteriorZoom = place.tier === 1 ? 22 : 18;
 
+      const localFacs = Array.isArray(place.localFactions) ? place.localFactions : [];
+      const findOwnerFactionId = (lfName) => {
+        const clean = String(lfName || '').split('(')[0].trim();
+        for (const f of worldData.factions) {
+          if ((f.subFactions || []).some((sf) => sf.name.startsWith(clean))) return f.id;
+        }
+        return fac ? fac.id : '';
+      };
+      const localFacsHtml = localFacs.length
+        ? `<div class="faction-tags" aria-label="관련 세력">${localFacs.map((lf) => {
+            const fid = findOwnerFactionId(lf);
+            return `<button type="button" class="faction-tag" data-jump-faction="${esc(fid)}" title="해당 세력권 상세 보기">${esc(lf)}</button>`;
+          }).join('')}</div>`
+        : '';
+
       body.innerHTML = `
-        <div class="dossier-cat">${esc(place.kindLabel || CAT_LABELS[place.cat] || '거점')} · E ${place.x}, N ${place.y} km</div>
+        <div class="dossier-cat">${fac ? `${esc(fac.name)} · ` : ''}${esc(place.kindLabel || CAT_LABELS[place.cat] || '거점')} · E ${place.x}, N ${place.y} km</div>
         <h3 class="dossier-title">
           ${fac ? `<span class="seal-chip">${esc(fac.seal || fac.code)}</span>` : ''}
           <span>${esc(place.name)}</span>
         </h3>
+        ${localFacsHtml}
         <div class="dossier-actions">
           ${hasDetailedPlan(place)
             ? `<button type="button" class="ink-btn is-active" id="btn-do-cityzoom">${esc(zoomCta)}</button>`
@@ -473,6 +489,12 @@ export class FloatingUI {
         editor.select('place', place.id);
         this.actions.toggleEditMode(true);
       });
+      body.querySelectorAll('[data-jump-faction]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fid = btn.getAttribute('data-jump-faction');
+          if (fid) this.actions.selectFaction(fid);
+        });
+      });
       body.querySelectorAll('[data-select-district]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const did = btn.getAttribute('data-select-district');
@@ -493,17 +515,43 @@ export class FloatingUI {
       const fac = worldData.factions.find((f) => f.id === editor.selectedId);
       if (fac) {
         const members = worldData.places.filter((p) => (p.zone || p.factionId) === fac.id);
+        const subFactions = Array.isArray(fac.subFactions) ? fac.subFactions : [];
+        const subFacHtml = subFactions.length ? `
+          <div class="dossier-cat" style="font-weight:700;margin-top:6px;">권역 내 핵심 세력 · 파벌 · 부족 (${subFactions.length})</div>
+          <ul class="subfaction-list">
+            ${subFactions.map((sf) => `
+              <li class="subfaction-card" style="border-left-color:${esc(fac.color)};">
+                <div class="subfaction-head">
+                  <strong>${esc(sf.name)}</strong>
+                  ${sf.base ? `<span class="subfaction-base">${esc(sf.base)}</span>` : ''}
+                </div>
+                <p class="subfaction-desc">${esc(sf.desc)}</p>
+              </li>
+            `).join('')}
+          </ul>
+        ` : '';
+        const cluster = (worldData.hamletClusters || []).find((hc) => hc.zone === fac.id);
+        const clusterHtml = cluster ? `
+          <div class="dossier-cat" style="font-weight:700;margin-bottom:5px;">지방 촌락 군락 특색</div>
+          <div class="cluster-card">
+            <strong>${esc(cluster.name)}</strong><span class="cluster-suffix">${esc(cluster.suffixes)}</span>
+            <div style="margin-top:3px;">${esc(cluster.desc)}</div>
+          </div>
+        ` : '';
         body.innerHTML = `
           <div class="dossier-cat">세력권 · 국경</div>
           <h3 class="dossier-title">
             <span class="seal-chip" style="border-color:${esc(fac.color)};color:${esc(fac.color)}">${esc(fac.seal || fac.code)}</span>
             <span>${esc(fac.code ? `${fac.code} · ${fac.name}` : fac.name)}</span>
           </h3>
+          ${fac.royalHouse ? `<div class="royal-banner" style="border-left-color:${esc(fac.color)};">${esc(fac.royalHouse)}</div>` : ''}
           <div style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;">${esc(fac.subtitle)}</div>
           <div class="dossier-actions">
             <button type="button" class="ink-btn is-active" id="btn-edit-this-fac">국경선·세력명 편집</button>
           </div>
           <p style="margin:0 0 12px;">${esc(fac.summary)}</p>
+          ${subFacHtml}
+          ${clusterHtml}
           <div class="dossier-cat" style="font-weight:700;">권역 내 주요 거점 (${members.length})</div>
           <div class="link-chips">
             ${members.map((m) => `<button type="button" class="link-chip" data-jump-place="${esc(m.id)}">${esc(m.name)}</button>`).join('')}
@@ -558,7 +606,7 @@ export class FloatingUI {
       const p = worldData.places.find((x) => x.id === editor.selectedId);
       if (p) {
         const factionOpts = worldData.factions.map((f) =>
-          `<option value="${esc(f.id)}" ${(p.zone || p.factionId) === f.id ? 'selected' : ''}>${esc(f.code)} · ${esc(f.name)}</option>`
+          `<option value="${esc(f.id)}" ${(p.zone || p.factionId) === f.id ? 'selected' : ''}>${esc(f.code ? `${f.code} · ${f.name}` : f.name)}</option>`
         ).join('');
         const planOpts = Object.entries(PLAN_LABELS).map(([k, v]) =>
           `<option value="${k}" ${(p.planType || 'satellite') === k ? 'selected' : ''}>${esc(v)}</option>`
@@ -887,16 +935,20 @@ export class FloatingUI {
   // --- GAZETTEER TAB ---
   _renderGazetteer(body, worldData, state) {
     const q = this.gazQuery.trim().toLowerCase();
+    const facMap = new Map(worldData.factions.map((f) => [f.id, f]));
     const filtered = worldData.places.filter((p) => {
       if (this.gazCat !== 'all') {
         if (this.gazCat === 'city' && p.cat !== 'city' && p.cat !== 'fortress') return false;
         if (this.gazCat !== 'city' && p.cat !== this.gazCat) return false;
       }
       if (!q) return true;
+      const fac = facMap.get(p.zone || p.factionId);
+      const localFacStr = Array.isArray(p.localFactions) ? p.localFactions.join(' ').toLowerCase() : '';
       return (p.name || '').toLowerCase().includes(q) ||
         (p.kindLabel || '').toLowerCase().includes(q) ||
         (p.meta || '').toLowerCase().includes(q) ||
-        (p.zone || '').toLowerCase().includes(q);
+        (fac?.name || '').toLowerCase().includes(q) ||
+        localFacStr.includes(q);
     });
 
     const cats = [
@@ -909,7 +961,7 @@ export class FloatingUI {
 
     body.innerHTML = `
       <div class="field">
-        <input type="search" id="gaz-search" value="${esc(this.gazQuery)}" placeholder="도시·요새·마을·다리 검색..." />
+        <input type="search" id="gaz-search" value="${esc(this.gazQuery)}" placeholder="도시·요새·마을·세력·파벌 검색..." />
       </div>
       <div class="link-chips" style="margin-top:8px;">
         ${cats.map(([k, lbl]) =>
@@ -918,17 +970,20 @@ export class FloatingUI {
       </div>
       <div class="gaz-sub" style="margin-top:8px;">총 ${filtered.length}개 거점 (클릭 시 이동)</div>
       <ul class="gaz-list">
-        ${filtered.map((p) => `
+        ${filtered.map((p) => {
+          const fac = facMap.get(p.zone || p.factionId);
+          return `
           <li>
             <button type="button" class="gaz-item ${p.id === state.selectedPlaceId ? 'is-selected' : ''}" data-gaz-id="${esc(p.id)}">
               <div>
                 <div style="font-weight:700;font-size:13px;">${esc(p.name)}${p.hasPlan ? ' <span class="seal-chip" style="font-size:9.5px;margin-left:3px;">도성도</span>' : ''}</div>
                 <div class="gaz-sub">${esc(p.kindLabel || '')}</div>
               </div>
-              <span class="gaz-sub">${esc(p.zone || '')}</span>
+              <span class="gaz-sub" style="white-space:nowrap;">${esc(fac ? fac.name : '')}</span>
             </button>
           </li>
-        `).join('')}
+        `;
+        }).join('')}
       </ul>
     `;
 
@@ -960,24 +1015,27 @@ export class FloatingUI {
     const { editor } = state;
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span class="gaz-sub">세력을 선택해 국경·색상·낙관을 확인·편집합니다</span>
+        <span class="gaz-sub">세력을 선택해 내부 파벌·국경·낙관을 확인·편집합니다</span>
         <button type="button" class="ink-btn subtle" id="btn-tab-add-fac" style="padding:5px 8px;font-size:11.5px;">+ 세력 추가</button>
       </div>
       <ul class="gaz-list">
-        ${worldData.factions.map((f) => `
+        ${worldData.factions.map((f) => {
+          const sfCount = Array.isArray(f.subFactions) ? f.subFactions.length : 0;
+          return `
           <li>
             <button type="button" class="gaz-item ${editor.selectedType === 'faction' && editor.selectedId === f.id ? 'is-selected' : ''}" data-fac-id="${esc(f.id)}">
               <div style="display:flex;align-items:center;gap:8px;">
                 <span style="width:12px;height:12px;border-radius:3px;background:${esc(f.color)};border:1px solid var(--ink-border-strong);flex-shrink:0;"></span>
                 <div>
                   <div style="font-weight:700;font-size:13px;">${esc(f.code ? `${f.code} · ${f.name}` : f.name)}</div>
-                  <div class="gaz-sub">${esc(f.subtitle || '')}</div>
+                  <div class="gaz-sub">${esc(f.subtitle || '')}${sfCount ? ` · 내부 세력 ${sfCount}` : ''}</div>
                 </div>
               </div>
               <span class="seal-chip">${esc(f.seal || f.code)}</span>
             </button>
           </li>
-        `).join('')}
+        `;
+        }).join('')}
       </ul>
     `;
 
