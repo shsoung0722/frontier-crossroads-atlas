@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3ebda" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="변경 여지도" />
+  <title>변경 교차로 여지도 — 화선지·수묵 풀스크린 아틀라스</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Unified Viewport Shell (rotates 90deg cleanly as one screen when Force-Landscape is toggled!) -->
+  <div id="app-shell">
+    <!-- 100% Full-Screen Unfurled Xuan-Paper Map Viewport -->
+    <main id="stage" aria-label="화선지 수묵 풀스크린 대륙 여지도">
+      <canvas id="gl-canvas"></canvas>
+      <canvas id="overlay-canvas"></canvas>
+    </main>
+
+    <!-- Gentle Xuan-Paper Loading Veil (fades out as soon as critical terrain loads) -->
+    <div id="boot-veil" aria-live="polite">
+      <div class="boot-card hanji-pill">
+        <span class="boot-seal" aria-hidden="true">輿圖</span>
+        <div class="boot-title">변경 교차로 여지도</div>
+        <div class="boot-sub">화선지와 4K 수묵 지형을 펼치는 중...</div>
+      </div>
+    </div>
+
+    <!-- Minimal Top-Right Floating Seal Dock -->
+    <nav id="top-dock" class="hanji-pill" aria-label="여지도 상단 도구">
+      <button id="btn-rotate" type="button" class="ink-btn" aria-pressed="false" title="가로보기 / 전체화면 전환 (R)">가로보기</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="btn-edit" type="button" class="ink-btn" aria-pressed="false" title="지명·국경·거점 직접 편집 (E)">편집</button>
+      <button id="btn-gaz" type="button" class="ink-btn" aria-pressed="false" title="지명록 검색 및 목록">지명록</button>
+      <button id="btn-layers" type="button" class="ink-btn" aria-pressed="false" title="레이어 및 분위기">레이어</button>
+      <span class="divider hide-xs" aria-hidden="true"></span>
+      <button id="btn-hide-ui" type="button" class="ink-btn" title="순수 지도 감상 (H)">숨김</button>
+    </nav>
+
+    <!-- Unhide button when in Pure Artwork Mode (H) -->
+    <button id="unhide-btn" type="button" class="hanji-pill ink-btn" title="도구 다시 표시 (H)">도구 보기</button>
+
+    <!-- Live Edit Mode Floating Toolbar (only visible when Edit Mode is active) -->
+    <div id="edit-bar" class="hanji-pill is-hidden" role="toolbar" aria-label="지도 라이브 편집 도구">
+      <span class="edit-badge">편집</span>
+      <button id="tool-select" type="button" class="ink-btn is-active">선택·이동</button>
+      <button id="tool-add-place" type="button" class="ink-btn">+ 거점</button>
+      <button id="tool-add-label" type="button" class="ink-btn">+ 지형명</button>
+      <button id="tool-add-faction" type="button" class="ink-btn">+ 세력권</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="btn-undo" type="button" class="ink-btn" title="실행 취소 (Ctrl+Z)">취소</button>
+      <button id="btn-redo" type="button" class="ink-btn" title="다시 실행 (Ctrl+Y)">재실행</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="btn-save-json" type="button" class="ink-btn subtle" title="SSOT JSON 저장/다운로드">JSON 저장</button>
+      <button id="btn-load-json" type="button" class="ink-btn" title="JSON 불러오기">불러오기</button>
+      <button id="btn-export-png" type="button" class="ink-btn" title="현재 고해상도 지도 PNG 내보내기">4K PNG</button>
+      <input id="file-import-json" type="file" accept=".json,application/json" hidden />
+    </div>
+
+    <!-- Origin-Aware Layers Popover -->
+    <section id="layers-popover" class="hanji-pill is-hidden" aria-label="지도 레이어 설정">
+      <h2 class="pop-title">표시 레이어 · 운무</h2>
+      <label class="layer-row"><span>국경선 · 세력권 · 낙관</span><input id="chk-borders" type="checkbox" checked /></label>
+      <label class="layer-row"><span>산맥 · 강 · 지형지물명</span><input id="chk-terrainLabels" type="checkbox" checked /></label>
+      <label class="layer-row"><span>관도 · 염로 · 보급로</span><input id="chk-routes" type="checkbox" checked /></label>
+      <label class="layer-row"><span>봉수망 · 감시선</span><input id="chk-military" type="checkbox" checked /></label>
+      <label class="layer-row"><span>암시장 · 야간 밀로</span><input id="chk-smuggle" type="checkbox" /></label>
+      <label class="layer-row"><span>계곡 운무 (실시간)</span><input id="chk-mist" type="checkbox" checked /></label>
+      <label class="layer-row"><span>방위 격자선 (km)</span><input id="chk-grid" type="checkbox" /></label>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--ink-border);display:flex;gap:6px;">
+        <button id="btn-pop-png" type="button" class="ink-btn subtle" style="flex:1;justify-content:center;">4K PNG 저장</button>
+        <button id="btn-pop-reset" type="button" class="ink-btn danger" title="로컬 수정 초기화">초기화</button>
+      </div>
+    </section>
+
+    <!-- Quiet Bottom-Left Metric Scale Bar & Live DEM Elevation Telemetry -->
+    <aside id="scale-hud" class="hanji-pill" aria-label="축척 및 지형 고도">
+      <div class="scale-top">
+        <span id="scale-km" class="scale-km">250 km</span>
+        <span id="scale-days" class="scale-days">수레 ~10일 · 파발 ~2일</span>
+      </div>
+      <div id="scale-track" class="scale-bar-track"><span></span><span></span></div>
+      <div id="hud-telemetry">E 1,100 · N 700 km · 해발 410 m</div>
+      <div id="scale-city-note">도시 내부 도성도 투영 (12×~45×)</div>
+    </aside>
+
+    <!-- Minimalist Bottom-Center Floating Control Pill -->
+    <nav id="bottom-dock" class="hanji-pill" aria-label="화풍, 계절 및 시점 제어">
+      <button id="style-damchae" type="button" class="ink-btn is-active" title="화선지 + 먹 + 절제 담채">수묵담채</button>
+      <button id="style-pure" type="button" class="ink-btn" title="화선지 + 먹 + 주사 낙관">순수수묵</button>
+      <button id="style-night" type="button" class="ink-btn hide-xs" title="야경 먹지 모드">야경</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="season-thaw" type="button" class="ink-btn is-active">해빙</button>
+      <button id="season-freeze" type="button" class="ink-btn">결빙</button>
+      <span class="divider hide-xs hide-land" aria-hidden="true"></span>
+      <button id="btn-measure" type="button" class="ink-btn hide-xs hide-land" aria-pressed="false" title="두 지점 거리·이동일 측정 (M)">거리</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="btn-zoom-out" type="button" class="ink-btn" aria-label="축소">−</button>
+      <span id="zoom-readout">1.0×</span>
+      <button id="btn-zoom-in" type="button" class="ink-btn" aria-label="확대">+</button>
+      <button id="btn-fit-continent" type="button" class="ink-btn hide-xs">대륙</button>
+      <button id="btn-fit-city" type="button" class="ink-btn hide-xs">도성내부</button>
+    </nav>
+
+    <!-- Translucent Hanji Scroll Drawer (Side drawer on PC/Landscape, Bottom sheet on Mobile Portrait) -->
+    <aside id="scroll-drawer" class="hanji-pill is-closed" aria-label="상세 정보 및 라이브 편집기">
+      <div class="sheet-grip" aria-hidden="true"><span></span></div>
+      <div class="drawer-head">
+        <div class="drawer-tabs" role="tablist">
+          <button id="dtab-detail" type="button" class="ink-btn is-active" role="tab">상세·편집</button>
+          <button id="dtab-list" type="button" class="ink-btn" role="tab">지명록</button>
+          <button id="dtab-factions" type="button" class="ink-btn" role="tab">세력·국경</button>
+          <button id="dtab-terrain" type="button" class="ink-btn" role="tab">지형명</button>
+        </div>
+        <button id="btn-close-drawer" type="button" class="ink-btn" aria-label="패널 닫기">✕</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </aside>
+
+    <!-- Subtle Floating Feedback Toast -->
+    <div id="toast" class="hanji-pill" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

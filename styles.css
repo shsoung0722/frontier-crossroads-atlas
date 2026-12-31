@@ -1,0 +1,804 @@
+/* ============================================================================
+   Full-Screen Xuan-Paper & Sumi-e Cartographic Atlas — Stylesheet
+   Zero dashboard chrome: 100dvw x 100dvh full-bleed map with minimalist hanji
+   floating controls, mobile portrait bottom sheet, mobile landscape ultra-slim
+   HUD, safe-area inset support, and Force-90° Landscape rotation shell.
+   ============================================================================ */
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --font-serif: "Noto Serif KR", "Gowun Batang", "AppleMyungjo", "Batang", Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Safe-area tokens (remapped cleanly when rotated 90deg in force-landscape) */
+  --sa-top: env(safe-area-inset-top, 0px);
+  --sa-right: env(safe-area-inset-right, 0px);
+  --sa-bottom: env(safe-area-inset-bottom, 0px);
+  --sa-left: env(safe-area-inset-left, 0px);
+
+  /* Light Xuan-Paper & Sumi-Ink Tokens */
+  --paper-glass: rgba(244, 237, 223, 0.88);
+  --paper-solid: #f3ebda;
+  --paper-elev: rgba(250, 245, 235, 0.94);
+  --ink: #221e19;
+  --ink-muted: #5a5145;
+  --ink-border: rgba(54, 46, 36, 0.22);
+  --ink-border-strong: rgba(54, 46, 36, 0.42);
+  --seal: #a82c22;
+  --seal-hover: #8f2219;
+  --seal-soft: rgba(168, 44, 34, 0.11);
+  --seal-fg: #fdf9f2;
+  --shadow-soft: 0 8px 28px rgba(34, 28, 20, 0.13);
+}
+
+html.night {
+  --paper-glass: rgba(19, 27, 30, 0.88);
+  --paper-solid: #141d20;
+  --paper-elev: rgba(25, 35, 39, 0.95);
+  --ink: #e5ecea;
+  --ink-muted: #9eb0ae;
+  --ink-border: rgba(196, 214, 212, 0.20);
+  --ink-border-strong: rgba(196, 214, 212, 0.38);
+  --seal: #cf5646;
+  --seal-hover: #de6858;
+  --seal-soft: rgba(207, 86, 70, 0.18);
+  --seal-fg: #11191c;
+  --shadow-soft: 0 10px 32px rgba(0, 0, 0, 0.42);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--paper-solid);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+p, dd { text-wrap: pretty; }
+
+/* --- UNIFIED APP SHELL (Rotates cleanly 90deg clockwise in Force-Landscape!) --- */
+#app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.force-landscape {
+  --sa-top: env(safe-area-inset-left, 0px);
+  --sa-right: env(safe-area-inset-top, 0px);
+  --sa-bottom: env(safe-area-inset-right, 0px);
+  --sa-left: env(safe-area-inset-bottom, 0px);
+}
+
+body.force-landscape #app-shell {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+
+/* --- 100% FULL-BLEED MAP VIEWPORT --- */
+#stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+#stage.is-dragging { cursor: grabbing; }
+#stage.is-pointer { cursor: pointer; }
+#stage.is-crosshair { cursor: crosshair; }
+
+#gl-canvas, #overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#overlay-canvas { pointer-events: none; }
+
+/* --- GENTLE BOOT LOADING VEIL --- */
+#boot-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--paper-solid);
+  transition: opacity 320ms var(--ease-out);
+}
+#boot-veil.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+.boot-card {
+  padding: 20px 28px;
+  border-radius: 12px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.boot-seal {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 2px solid var(--seal);
+  color: var(--seal);
+  background: var(--seal-soft);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.boot-title { font-size: 17px; font-weight: 700; }
+.boot-sub { font-size: 12px; color: var(--ink-muted); }
+
+/* --- FLOATING HANJI GLASS SURFACE --- */
+.hanji-pill {
+  background: var(--paper-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--ink-border);
+  box-shadow: var(--shadow-soft);
+  color: var(--ink);
+}
+
+/* Tactile Pressable Button (emil-design-eng + coarse touch targets) */
+.ink-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 7px 11px;
+  min-block-size: 28px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: transform 150ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ink-btn:active { transform: scale(0.97); }
+.ink-btn:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .ink-btn:hover { background: var(--seal-soft); border-color: var(--ink-border); }
+}
+@media (pointer: coarse) {
+  .ink-btn { min-block-size: 36px; padding: 8px 11px; }
+}
+
+.ink-btn.is-active,
+.ink-btn[aria-pressed="true"] {
+  background: var(--seal);
+  color: var(--seal-fg);
+  border-color: var(--seal);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ink-btn.is-active:hover,
+  .ink-btn[aria-pressed="true"]:hover { background: var(--seal-hover); }
+}
+
+.ink-btn.subtle {
+  border-color: var(--ink-border);
+  background: var(--paper-elev);
+}
+.ink-btn.danger { color: var(--seal); border-color: rgba(168, 44, 34, 0.35); }
+
+.divider {
+  width: 1px;
+  height: 16px;
+  background: var(--ink-border);
+  flex-shrink: 0;
+}
+
+/* --- TOP-RIGHT COMPACT FLOATING SEAL DOCK --- */
+#top-dock {
+  position: absolute;
+  top: max(12px, var(--sa-top));
+  right: max(12px, var(--sa-right));
+  z-index: 30;
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 24px - var(--sa-left) - var(--sa-right));
+}
+
+/* --- TOP-CENTER LIVE EDIT TOOLBAR (only visible in Edit Mode!) --- */
+#edit-bar {
+  position: absolute;
+  top: max(12px, var(--sa-top));
+  left: 50%;
+  transform: translateX(-50%) scale(1);
+  z-index: 32;
+  border-radius: 8px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: calc(100% - 280px);
+  border-color: rgba(168, 44, 34, 0.45);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+#edit-bar::-webkit-scrollbar { display: none; }
+#edit-bar.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(-8px) scale(0.97);
+}
+.edit-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: var(--seal);
+  color: var(--seal-fg);
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+/* --- ORIGIN-AWARE LAYERS POPOVER --- */
+#layers-popover {
+  position: absolute;
+  top: calc(max(12px, var(--sa-top)) + 44px);
+  right: max(12px, var(--sa-right));
+  z-index: 35;
+  width: 248px;
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
+  border-radius: 9px;
+  padding: 12px;
+  transform-origin: top right;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+#layers-popover.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.95) translateY(-4px);
+}
+.pop-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin: 0 0 8px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink-border);
+}
+.layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  font-size: 12.5px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.layer-row input { accent-color: var(--seal); cursor: pointer; width: 16px; height: 16px; }
+
+/* --- BOTTOM-LEFT QUIET METRIC SCALE BAR & ELEVATION TELEMETRY --- */
+#scale-hud {
+  position: absolute;
+  bottom: max(12px, var(--sa-bottom));
+  left: max(12px, var(--sa-left));
+  z-index: 25;
+  border-radius: 8px;
+  padding: 7px 12px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 172px;
+}
+.scale-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.scale-km { font-family: var(--font-mono); font-weight: 700; }
+.scale-days { color: var(--ink-muted); font-size: 11px; }
+.scale-bar-track {
+  height: 5px;
+  border: 1px solid var(--ink);
+  display: flex;
+  width: 110px;
+}
+.scale-bar-track > span:first-child { flex: 1; background: var(--ink); }
+.scale-bar-track > span:last-child { flex: 1; background: transparent; }
+#hud-telemetry {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+}
+#scale-city-note {
+  font-size: 10.5px;
+  color: var(--seal);
+  font-weight: 600;
+  display: none;
+}
+
+/* --- BOTTOM-CENTER MINIMALIST FLOATING CONTROL PILL --- */
+#bottom-dock {
+  position: absolute;
+  bottom: max(12px, var(--sa-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  border-radius: 9px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 20px - var(--sa-left) - var(--sa-right));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#bottom-dock::-webkit-scrollbar { display: none; }
+#zoom-readout {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  min-width: 40px;
+  text-align: center;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+/* --- RIGHT-SIDE TRANSLUCENT HANJI SCROLL DRAWER (Desktop & Landscape) --- */
+#scroll-drawer {
+  position: absolute;
+  top: calc(max(12px, var(--sa-top)) + 46px);
+  right: max(12px, var(--sa-right));
+  bottom: calc(max(12px, var(--sa-bottom)) + 52px);
+  width: 356px;
+  max-width: calc(100% - 24px - var(--sa-left) - var(--sa-right));
+  z-index: 33;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateX(0);
+  opacity: 1;
+  transition: transform 260ms var(--ease-drawer), opacity 220ms var(--ease-out);
+  user-select: text;
+}
+#scroll-drawer.is-closed {
+  transform: translateX(calc(100% + 28px));
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 200ms var(--ease-out), opacity 160ms ease;
+}
+
+.sheet-grip {
+  display: none;
+  padding: 7px 0 2px;
+  justify-content: center;
+  background: var(--paper-elev);
+}
+.sheet-grip > span {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink-border-strong);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ink-border);
+  background: var(--paper-elev);
+}
+.drawer-tabs {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.drawer-tabs::-webkit-scrollbar { display: none; }
+.drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.62;
+  scroll-padding-bottom: 24px;
+}
+
+.dossier-cat { font-size: 11.5px; color: var(--ink-muted); }
+.dossier-title {
+  margin: 2px 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.seal-chip {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--seal);
+  border: 1px solid var(--seal);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--seal-soft);
+}
+.dossier-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+.dossier-dl { margin: 0; display: grid; gap: 10px; }
+.dossier-dl dt { font-size: 11px; font-weight: 700; color: var(--ink-muted); margin-bottom: 2px; }
+.dossier-dl dd { margin: 0; font-size: 12.8px; color: var(--ink); }
+
+.district-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.district-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ink-border);
+  background: var(--paper-elev);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), border-color 140ms ease, background-color 140ms ease;
+}
+.district-btn:active { transform: scale(0.98); }
+.district-btn.is-active {
+  border-color: var(--seal);
+  background: var(--seal-soft);
+}
+.district-btn strong { display: block; font-size: 12.5px; }
+.district-btn span { display: block; font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
+
+.link-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.link-chip {
+  font-size: 11.5px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--ink-border);
+  background: var(--paper-elev);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  cursor: pointer;
+}
+.link-chip:hover { border-color: var(--seal); color: var(--seal); }
+
+/* --- INLINE EDITOR FORM --- */
+.form-stack { display: grid; gap: 10px; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="search"],
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--ink-border-strong);
+  background: var(--paper-elev);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.field textarea { min-height: 62px; resize: vertical; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.edit-tip {
+  font-size: 11.5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--seal-soft);
+  border: 1px solid rgba(168, 44, 34, 0.25);
+  color: var(--ink);
+}
+
+/* --- GAZETTEER SEARCH LIST --- */
+.gaz-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+}
+.gaz-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gaz-item:hover { background: var(--seal-soft); border-color: var(--ink-border); }
+.gaz-item.is-selected { border-color: var(--seal); background: var(--seal-soft); }
+.gaz-sub { font-size: 11px; color: var(--ink-muted); }
+
+/* --- QUIET TOAST & PURE ARTWORK HIDE MODE (H key) --- */
+#toast {
+  position: absolute;
+  bottom: calc(max(12px, var(--sa-bottom)) + 54px);
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 40;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+#toast.is-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#unhide-btn {
+  position: absolute;
+  top: max(12px, var(--sa-top));
+  right: max(12px, var(--sa-right));
+  z-index: 45;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: none;
+}
+
+body.ui-hidden #top-dock,
+body.ui-hidden #edit-bar,
+body.ui-hidden #layers-popover,
+body.ui-hidden #scale-hud,
+body.ui-hidden #bottom-dock,
+body.ui-hidden #scroll-drawer {
+  display: none !important;
+}
+body.ui-hidden #unhide-btn { display: inline-flex; }
+
+/* ============================================================================
+   MOBILE PORTRAIT (< 760px wide, not rotated into force-landscape):
+   - Tactile Hanji Bottom Sheet for the drawer so the upper map stays visible!
+   - Compact top & bottom floating pills clear of notch & home bar
+   ============================================================================ */
+@media (max-width: 760px) {
+  body:not(.force-landscape) #top-dock {
+    top: max(8px, var(--sa-top));
+    right: max(8px, var(--sa-right));
+    padding: 3px;
+    gap: 2px;
+  }
+  body:not(.force-landscape) #top-dock .ink-btn {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  body:not(.force-landscape) #edit-bar {
+    top: calc(max(8px, var(--sa-top)) + 48px);
+    max-width: calc(100% - 16px);
+  }
+  body:not(.force-landscape) #scale-hud {
+    bottom: calc(max(8px, var(--sa-bottom)) + 52px);
+    left: max(8px, var(--sa-left));
+    padding: 5px 9px;
+    min-width: 118px;
+  }
+  body:not(.force-landscape) .scale-days,
+  body:not(.force-landscape) #hud-telemetry { display: none; }
+  body:not(.force-landscape) #bottom-dock {
+    bottom: max(8px, var(--sa-bottom));
+    padding: 3px 4px;
+    gap: 2px;
+  }
+  body:not(.force-landscape) #bottom-dock .hide-xs,
+  body:not(.force-landscape) #top-dock .hide-xs { display: none; }
+  body:not(.force-landscape) #bottom-dock .ink-btn { padding: 7px 8px; font-size: 12px; }
+  body:not(.force-landscape) #toast { bottom: calc(max(8px, var(--sa-bottom)) + 102px); }
+
+  /* Portrait Mobile Bottom Sheet Drawer */
+  body:not(.force-landscape) #scroll-drawer {
+    top: auto;
+    left: max(8px, var(--sa-left));
+    right: max(8px, var(--sa-right));
+    bottom: calc(max(8px, var(--sa-bottom)) + 50px);
+    width: auto;
+    max-width: none;
+    height: 48%;
+    max-height: 440px;
+    border-radius: 14px 14px 10px 10px;
+    transform: translateY(0);
+  }
+  body:not(.force-landscape) #scroll-drawer.is-closed {
+    transform: translateY(calc(100% + 72px));
+  }
+  body:not(.force-landscape) .sheet-grip { display: flex; }
+  body:not(.force-landscape) .drawer-head { padding: 5px 10px 7px; }
+}
+
+/* ============================================================================
+   MOBILE LANDSCAPE (Physical rotation OR Force-90° Landscape mode):
+   - Ultra-slim floating bars leaving maximum vertical canvas height (390-440px)
+   - Right-side slim translucent scroll drawer (~42% width) keeping map visible
+   ============================================================================ */
+@media (orientation: landscape) and (max-height: 540px) {
+  #top-dock {
+    top: max(6px, var(--sa-top));
+    right: max(8px, var(--sa-right));
+    padding: 3px;
+    gap: 2px;
+  }
+  #top-dock .ink-btn,
+  #bottom-dock .ink-btn,
+  #edit-bar .ink-btn {
+    padding: 5px 8px;
+    min-block-size: 30px;
+    font-size: 11.5px;
+  }
+  #edit-bar {
+    top: max(6px, var(--sa-top));
+    left: max(8px, var(--sa-left));
+    transform: none;
+    max-width: calc(100% - 265px - var(--sa-left) - var(--sa-right));
+    padding: 3px 5px;
+  }
+  #edit-bar.is-hidden { transform: translateY(-8px) scale(0.97); }
+  #layers-popover {
+    top: calc(max(6px, var(--sa-top)) + 40px);
+    right: max(8px, var(--sa-right));
+    padding: 9px 11px;
+  }
+  #scale-hud {
+    bottom: max(6px, var(--sa-bottom));
+    left: max(8px, var(--sa-left));
+    padding: 4px 8px;
+    min-width: 108px;
+    gap: 2px;
+  }
+  .scale-days, #hud-telemetry { display: none; }
+  #bottom-dock {
+    bottom: max(6px, var(--sa-bottom));
+    padding: 3px 5px;
+    gap: 2px;
+  }
+  #bottom-dock .hide-land { display: none; }
+  #scroll-drawer {
+    top: calc(max(6px, var(--sa-top)) + 40px);
+    right: max(8px, var(--sa-right));
+    bottom: calc(max(6px, var(--sa-bottom)) + 42px);
+    left: auto;
+    width: min(330px, 43%);
+    height: auto;
+    max-height: none;
+    border-radius: 10px;
+    transform: translateX(0);
+  }
+  #scroll-drawer.is-closed { transform: translateX(calc(100% + 28px)); }
+  .sheet-grip { display: none; }
+  .drawer-head { padding: 6px 10px; }
+  .drawer-body { padding: 10px 12px; font-size: 12.2px; }
+  .dossier-title { font-size: 16px; }
+  #toast { bottom: calc(max(6px, var(--sa-bottom)) + 44px); font-size: 11.5px; padding: 5px 12px; }
+}
+
+/* Identical ultra-slim landscape rules for Force-90° Virtual Landscape mode */
+body.force-landscape #top-dock {
+  top: max(6px, var(--sa-top));
+  right: max(8px, var(--sa-right));
+  padding: 3px;
+  gap: 2px;
+}
+body.force-landscape #top-dock .ink-btn,
+body.force-landscape #bottom-dock .ink-btn,
+body.force-landscape #edit-bar .ink-btn {
+  padding: 5px 8px;
+  min-block-size: 30px;
+  font-size: 11.5px;
+}
+body.force-landscape #edit-bar {
+  top: max(6px, var(--sa-top));
+  left: max(8px, var(--sa-left));
+  transform: none;
+  max-width: calc(100% - 265px - var(--sa-left) - var(--sa-right));
+  padding: 3px 5px;
+}
+body.force-landscape #edit-bar.is-hidden { transform: translateY(-8px) scale(0.97); }
+body.force-landscape #layers-popover {
+  top: calc(max(6px, var(--sa-top)) + 40px);
+  right: max(8px, var(--sa-right));
+  padding: 9px 11px;
+}
+body.force-landscape #scale-hud {
+  bottom: max(6px, var(--sa-bottom));
+  left: max(8px, var(--sa-left));
+  padding: 4px 8px;
+  min-width: 108px;
+  gap: 2px;
+}
+body.force-landscape .scale-days,
+body.force-landscape #hud-telemetry { display: none; }
+body.force-landscape #bottom-dock {
+  bottom: max(6px, var(--sa-bottom));
+  padding: 3px 5px;
+  gap: 2px;
+}
+body.force-landscape #bottom-dock .hide-land { display: none; }
+body.force-landscape #scroll-drawer {
+  top: calc(max(6px, var(--sa-top)) + 40px);
+  right: max(8px, var(--sa-right));
+  bottom: calc(max(6px, var(--sa-bottom)) + 42px);
+  left: auto;
+  width: min(330px, 43%);
+  height: auto;
+  max-height: none;
+  border-radius: 10px;
+  transform: translateX(0);
+}
+body.force-landscape #scroll-drawer.is-closed { transform: translateX(calc(100% + 28px)); }
+body.force-landscape .sheet-grip { display: none; }
+body.force-landscape .drawer-head { padding: 6px 10px; }
+body.force-landscape .drawer-body { padding: 10px 12px; font-size: 12.2px; }
+body.force-landscape .dossier-title { font-size: 16px; }
+body.force-landscape #toast { bottom: calc(max(6px, var(--sa-bottom)) + 44px); font-size: 11.5px; padding: 5px 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

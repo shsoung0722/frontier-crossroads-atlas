@@ -1,0 +1,18 @@
+{
+  "name": "변경 교차로 여지도 — 화선지 수묵 아틀라스",
+  "short_name": "변경 여지도",
+  "description": "동북아풍 4K 화선지·수묵 대륙 여지도 및 라이브 편집 아틀라스",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3ebda",
+  "theme_color": "#f3ebda",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
