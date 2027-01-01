@@ -317,7 +317,7 @@ export class FloatingUI {
     el.styleNight.classList.toggle('is-active', state.styleMode === 2);
     document.documentElement.classList.toggle('night', state.styleMode === 2);
     if (el.themeMeta) {
-      el.themeMeta.setAttribute('content', state.styleMode === 2 ? '#141d20' : '#f3ebda');
+      el.themeMeta.setAttribute('content', state.styleMode === 2 ? '#141d20' : '#c5b28c');
     }
 
     el.seasonThaw.classList.toggle('is-active', state.season === 'thaw');
@@ -372,7 +372,7 @@ export class FloatingUI {
       el.hudTelemetry.textContent = `E ${ex.toLocaleString()} · N ${ny.toLocaleString()} km · ${elevStr}`;
     }
 
-    el.scaleCityNote.style.display = cam.zoom >= 6.0 ? 'block' : 'none';
+    if (el.scaleCityNote) el.scaleCityNote.style.display = 'none';
   }
 
   // Helper: arm 1 undo snapshot per input field edit session so typing is smooth
@@ -481,7 +481,7 @@ export class FloatingUI {
       `;
 
       body.querySelector('#btn-do-cityzoom')?.addEventListener('click', () => {
-        this.actions.flyTo(place.x, place.y, targetInteriorZoom);
+        this.actions.openScrollViewer(place.id);
       });
       body.querySelector('#btn-do-nearzoom')?.addEventListener('click', () => {
         this.actions.flyTo(place.x, place.y, 5.2);
@@ -582,7 +582,7 @@ export class FloatingUI {
         <span>${esc(worldData.meta.title || '변경 교차로 여지도')}</span>
       </h3>
       <p style="margin:8px 0 12px;color:var(--ink-muted);">
-        지도 위의 도시·요새·마을·다리를 클릭하면 상세 정보와 내부 구역이 열립니다. 마우스 휠로 <strong>1× 대륙 전도에서 64× 도성 내부 고견 화폭</strong>까지 끊김 없이 확대해 보세요.
+        <strong>1×~14× 대륙 여지도</strong>를 자유롭게 확대해 지형과 거점을 살펴보고, 도시·마을을 <strong>클릭(화폭 펼치기)</strong>하거나 <strong>더블클릭</strong>하면 고밀도 상세 수묵 화첩이 펼쳐집니다.
       </p>
       <div class="dossier-cat" style="font-weight:700;">핵심 거점 바로가기</div>
       <div class="link-chips" style="margin-bottom:14px;">${quickHtml}</div>

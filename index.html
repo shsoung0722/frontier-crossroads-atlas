@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <!-- Unified Viewport Shell (rotates 90deg cleanly as one screen when Force-Landscape is toggled!) -->
@@ -111,8 +111,82 @@
       <span id="zoom-readout">1.0×</span>
       <button id="btn-zoom-in" type="button" class="ink-btn" aria-label="확대">+</button>
       <button id="btn-fit-continent" type="button" class="ink-btn hide-xs">대륙</button>
-      <button id="btn-fit-city" type="button" class="ink-btn hide-xs">도성내부</button>
+      <button id="btn-fit-city" type="button" class="ink-btn hide-xs" title="선택한 거점의 상세 화첩 펼치기">화첩보기</button>
     </nav>
+
+    <!-- Dedicated On-Demand Museum Settlement Scroll Viewer (loads ONLY 1 place on explicit click/double-click!) -->
+    <section id="scroll-viewer" class="sv-root is-hidden" aria-hidden="true" aria-label="거점 상세 수묵 화첩">
+      <svg class="sv-defs" aria-hidden="true" width="0" height="0" style="position:absolute">
+        <defs>
+          <filter id="sv-filter-freeze" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="0.74 0.14 0.04 0 0.04  0.08 0.84 0.10 0 0.05  0.04 0.18 0.96 0 0.09  0 0 0 1 0" />
+            <feComponentTransfer>
+              <feFuncR type="linear" slope="1.03" intercept="-0.02" />
+              <feFuncG type="linear" slope="1.04" intercept="-0.01" />
+              <feFuncB type="linear" slope="1.07" intercept="0.01" />
+            </feComponentTransfer>
+          </filter>
+          <filter id="sv-filter-pure" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="0.34 0.54 0.14 0 0.02  0.32 0.52 0.13 0 0.01  0.27 0.45 0.11 0 0.00  0 0 0 1 0" />
+            <feComponentTransfer>
+              <feFuncR type="linear" slope="1.14" intercept="-0.07" />
+              <feFuncG type="linear" slope="1.14" intercept="-0.07" />
+              <feFuncB type="linear" slope="1.12" intercept="-0.06" />
+            </feComponentTransfer>
+          </filter>
+          <filter id="sv-filter-pure-freeze" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="0.28 0.46 0.18 0 0.04  0.27 0.48 0.18 0 0.05  0.24 0.44 0.28 0 0.08  0 0 0 1 0" />
+          </filter>
+          <filter id="sv-filter-night" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="-0.28 -0.44 -0.10 0 0.68  -0.30 -0.48 -0.10 0 0.76  -0.28 -0.44 -0.08 0 0.75  0 0 0 1 0" />
+          </filter>
+        </defs>
+      </svg>
+
+      <header class="sv-topbar">
+        <div class="sv-group hanji-pill">
+          <button id="sv-btn-back" type="button" class="ink-btn is-active" title="대륙 여지도로 돌아가기 (ESC)">← 대륙 여지도</button>
+          <span class="sv-brand">
+            <span id="sv-bar-seal" class="sv-bar-seal" aria-hidden="true">寧</span>
+            <strong id="sv-bar-title" class="sv-bar-title">영삭성 성곽도</strong>
+          </span>
+        </div>
+
+        <div class="sv-group hanji-pill sv-controls">
+          <button id="sv-style-dam" type="button" class="ink-btn is-active">담채</button>
+          <button id="sv-style-pure" type="button" class="ink-btn">수묵</button>
+          <button id="sv-style-night" type="button" class="ink-btn hide-xs">야경</button>
+          <span class="divider" aria-hidden="true"></span>
+          <button id="sv-season-thaw" type="button" class="ink-btn is-active">해빙</button>
+          <button id="sv-season-freeze" type="button" class="ink-btn">결빙</button>
+          <span class="divider hide-xs" aria-hidden="true"></span>
+          <button id="sv-zoom-out" type="button" class="ink-btn" aria-label="화폭 축소">−</button>
+          <span id="sv-zoom-readout" class="sv-zoom-readout">100%</span>
+          <button id="sv-zoom-in" type="button" class="ink-btn" aria-label="화폭 확대">+</button>
+          <button id="sv-zoom-fit" type="button" class="ink-btn hide-xs">맞춤</button>
+          <span class="divider" aria-hidden="true"></span>
+          <button id="sv-btn-dossier" type="button" class="ink-btn">지리지</button>
+          <button id="sv-btn-edit" type="button" class="ink-btn hide-xs">편집</button>
+        </div>
+      </header>
+
+      <div id="sv-viewport" class="sv-viewport">
+        <div id="sv-stage" class="sv-stage">
+          <div id="sv-mode-layer" class="sv-mode-layer" data-mode="thaw">
+            <img id="sv-img" class="sv-img" alt="거점 고견 수묵담채 화폭" />
+            <canvas id="sv-fallback-canvas" class="sv-img" style="display:none"></canvas>
+            <svg id="sv-district-svg" class="sv-district-svg" preserveAspectRatio="none"></svg>
+            <div id="sv-inscriptions" class="sv-inscriptions"></div>
+          </div>
+          <div id="sv-seals" class="sv-seals"></div>
+        </div>
+        <div id="sv-loading" class="sv-loading">
+          <div class="hanji-pill sv-loading-pill">고견 화폭을 펼치는 중...</div>
+        </div>
+      </div>
+
+      <nav id="sv-district-dock" class="sv-district-dock" aria-label="내부 구역 바로가기"></nav>
+    </section>
 
     <!-- Translucent Hanji Scroll Drawer (Side drawer on PC/Landscape, Bottom sheet on Mobile Portrait) -->
     <aside id="scroll-drawer" class="hanji-pill is-closed" aria-label="상세 정보 및 라이브 편집기">
@@ -133,6 +207,6 @@
     <div id="toast" class="hanji-pill" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./src/main.js?v=9"></script>
+  <script type="module" src="./src/main.js?v=10"></script>
 </body>
 </html>

@@ -127,35 +127,27 @@ void main() {
   float pureWeight = clamp(1.0 - abs(uStyleMode - 1.0), 0.0, 1.0);
   vec3 col = mix(damCol, pureCol, pureWeight);
 
-  // Seamless high-zoom antique silk (고견) ground transition (5.5x -> 14.5x):
-  // Dissolves magnified 4K macro brush smudges into crisp live multi-octave silk fibers
-  // calibrated to Combination Y plate borders so feathered settlement scrolls melt seamlessly!
-  float closeMix = smoothstep(5.5, 14.5, uZoom);
-  if (closeMix > 0.001 && uStyleMode < 1.5) {
-    vec3 warmPaper = mix(vec3(0.718, 0.636, 0.486), vec3(0.706, 0.728, 0.764), uSeasonMix);
-    vec3 purePaper = mix(vec3(0.718, 0.670, 0.558), vec3(0.714, 0.712, 0.692), uSeasonMix);
-    vec3 paperSheet = mix(warmPaper, purePaper, pureWeight);
-    // Subtle organic plain-weave silk modulation from multi-octave paper albedo
-    paperSheet *= mix(vec3(0.955, 0.948, 0.935), vec3(1.036, 1.030, 1.018), pAlb);
-    // Gentle elevation warmth (hills slightly deeper aged ochre, lowlands warm antique silk)
-    float hillTint = smoothstep(0.24, 0.72, dem.r);
-    paperSheet = mix(paperSheet, paperSheet * vec3(0.948, 0.932, 0.896), hillTint * (1.0 - pureWeight * 0.55) * 0.65);
-    // Preserve continuous mineral stone-blue (화청·석청) river wash underneath bridges & ports
-    float riverMask = smoothstep(0.20, 0.62, dem.b);
-    vec3 riverWashThaw = mix(vec3(0.558, 0.632, 0.618), vec3(0.628, 0.614, 0.562), pureWeight);
-    vec3 riverWashFreeze = mix(vec3(0.695, 0.742, 0.778), vec3(0.705, 0.705, 0.695), pureWeight);
-    vec3 riverWash = mix(riverWashThaw, riverWashFreeze, uSeasonMix);
-    paperSheet = mix(paperSheet, riverWash * mix(0.96, 1.03, pAlb.g), riverMask * 0.78);
-    // Dissolve blurry 4K strokes while letting soft regional color memory breathe through
-    col = mix(col, paperSheet, closeMix * 0.88);
+  // High-zoom antique silk weave & slope brush-tooth refinement (2x -> 14x):
+  // Keeps the 4K painted mountains, ridges, and rivers fully intact while weaving crisp
+  // multi-octave silk fibers & subtle dry-brush rock tooth on steep slopes so upscaled
+  // continent zoom feels like inspecting real silk closely (never flat blank paper!).
+  float zoomDetail = smoothstep(2.0, 12.0, uZoom);
+  if (zoomDetail > 0.001 && uStyleMode < 1.5) {
+    // High-frequency silk weave & gentle slope granite tooth (Tonal Art Map inspired)
+    float slopeMask = smoothstep(0.18, 0.65, dem.g) * (1.0 - smoothstep(0.25, 0.55, dem.b));
+    float rockGrain = (pAlb.r - 0.5) * 0.14 + (pNrm.x * 0.06);
+    col *= (1.0 + rockGrain * slopeMask * zoomDetail * 0.85);
+    // Keep water corridors luminous and crisp with subtle silk texture
+    float riverMask = smoothstep(0.28, 0.68, dem.b);
+    col = mix(col, col * mix(0.96, 1.04, pAlb.g), riverMask * zoomDetail * 0.65);
   }
 
   // Subtle multi-scale silk-weave embossing & raking oblique light (315 deg)
   vec3 lightDir = normalize(vec3(-0.48, -0.42, 0.77));
   float ndl = dot(pNrm, lightDir);
-  float toothDetail = mix(0.976, 1.024, pAlb.g);
-  float zoomPaperBoost = smoothstep(1.2, 12.0, uZoom);
-  col *= mix(1.0, toothDetail * (0.956 + 0.088 * ndl), 0.34 + 0.52 * zoomPaperBoost);
+  float toothDetail = mix(0.968, 1.032, pAlb.g);
+  float zoomPaperBoost = smoothstep(1.2, 10.0, uZoom);
+  col *= mix(1.0, toothDetail * (0.952 + 0.096 * ndl), 0.36 + 0.58 * zoomPaperBoost);
 
   // Gentle water surface shimmer in thaw mode (using dem.b water mask!)
   if (dem.b > 0.35 && uSeasonMix < 0.85) {
@@ -179,10 +171,8 @@ void main() {
     vec3 nightBase = vec3(0.085, 0.115, 0.130) * (0.92 + 0.18 * pAlb.r);
     vec3 nightInk  = vec3(0.68, 0.76, 0.74);
     vec3 nightWater = vec3(0.11, 0.21, 0.27);
-    vec3 nightClose = mix(nightBase, nightWater, smoothstep(0.20, 0.62, dem.b) * 0.62);
     col = mix(nightBase, nightInk, pow(inkAmt, 0.78) * 0.86);
     col = mix(col, nightWater, dem.b * 0.62);
-    col = mix(col, nightClose, closeMix * 0.84);
     col += vec3(0.032, 0.026, 0.019) * max(0.0, ndl - 0.52);
   }
 

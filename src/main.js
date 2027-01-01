@@ -16,16 +16,13 @@ import { PaperInkRenderer } from './gl/PaperInkRenderer.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { clearInkTextCache } from './render/InkBrush.js';
 import {
-  hitTestCityDistrict,
   hasDetailedPlan,
   getEffectiveDistricts,
   setPlacesManifest,
-  getDistrictWorldCenter,
-  getIdealPlanZoom,
-  waitForPlacePlate,
 } from './render/CityInkPlan.js';
 import { getPlaceHitRadiusPx } from './render/WoodblockVignette.js';
 import { LiveEditor } from './editor/LiveEditor.js';
+import { ScrollViewer } from './ui/ScrollViewer.js';
 import { FloatingUI } from './ui/FloatingUI.js';
 
 const WORLD_W = 2200;
@@ -39,7 +36,7 @@ async function loadInitialData() {
   if (window.__EMBEDDED_WORLD_DATA__) {
     return clone(window.__EMBEDDED_WORLD_DATA__);
   }
-  const res = await fetch('./world_map_data.json?v=9', { cache: 'no-cache' });
+  const res = await fetch('./world_map_data.json?v=10', { cache: 'no-cache' });
   if (res.ok) return await res.json();
   const res2 = await fetch('/api/world-data', { cache: 'no-store' });
   return await res2.json();
@@ -57,12 +54,12 @@ async function loadOptionalJson(embeddedKey, url) {
 function getAssetUrls() {
   if (window.__EMBEDDED_ASSETS__) return window.__EMBEDDED_ASSETS__;
   return {
-    thaw: './baked/terrain_damchae_thaw.webp?v=9',
-    freeze: './baked/terrain_damchae_freeze.webp?v=9',
-    pure: './baked/terrain_pureink_thaw.webp?v=9',
-    paperAlbedo: './baked/paper_albedo.webp?v=9',
-    paperNormal: './baked/paper_normal.webp?v=9',
-    demPacked: './baked/dem_packed.webp?v=9',
+    thaw: './baked/terrain_damchae_thaw.webp?v=10',
+    freeze: './baked/terrain_damchae_freeze.webp?v=10',
+    pure: './baked/terrain_pureink_thaw.webp?v=10',
+    paperAlbedo: './baked/paper_albedo.webp?v=10',
+    paperNormal: './baked/paper_normal.webp?v=10',
+    demPacked: './baked/dem_packed.webp?v=10',
   };
 }
 
@@ -85,9 +82,9 @@ async function bootstrap() {
 
   const [baseWorldData, hydroData, terrainData, placesManifest] = await Promise.all([
     loadInitialData(),
-    loadOptionalJson('__EMBEDDED_HYDRO_DATA__', './baked/hydrology_lod.json?v=9'),
-    loadOptionalJson('__EMBEDDED_TERRAIN_DATA__', './baked/terrain_lod.json?v=9'),
-    loadOptionalJson('__EMBEDDED_PLACES_MANIFEST__', './baked/places/manifest.json?v=9'),
+    loadOptionalJson('__EMBEDDED_HYDRO_DATA__', './baked/hydrology_lod.json?v=10'),
+    loadOptionalJson('__EMBEDDED_TERRAIN_DATA__', './baked/terrain_lod.json?v=10'),
+    loadOptionalJson('__EMBEDDED_PLACES_MANIFEST__', './baked/places/manifest.json?v=10'),
   ]);
   let worldData = clone(baseWorldData);
 
@@ -173,7 +170,9 @@ async function bootstrap() {
 
   function clampCamera() {
     const minZ = getMinZoom();
-    state.zoom = Math.max(minZ, Math.min(64.0, state.zoom));
+    // Macro continent zoom capped cleanly at 14.0x where 4K silk & woodblock logos stay sharpest;
+    // detailed interiors open on-demand inside the dedicated ScrollViewer!
+    state.zoom = Math.max(minZ, Math.min(14.0, state.zoom));
     const padX = WORLD_W * 0.14;
     const padY = WORLD_H * 0.14;
     state.cx = Math.max(-padX, Math.min(WORLD_W + padX, state.cx));
@@ -181,6 +180,7 @@ async function bootstrap() {
   }
 
   let ui = null;
+  let scrollViewer = null;
   let dirtyOverlay = true;
   if (placesManifest) {
     setPlacesManifest(placesManifest, () => {
@@ -207,6 +207,7 @@ async function bootstrap() {
     clampCamera();
     dirtyOverlay = true;
     if (ui) ui.syncToolbar();
+    if (scrollViewer && scrollViewer.isOpen) scrollViewer.fitToViewport();
   }
 
   function setForceLandscape(enable) {
@@ -285,6 +286,10 @@ async function bootstrap() {
         ui.syncToolbar();
         if (!isFastDrag) ui.renderDrawer();
       }
+      if (scrollViewer && scrollViewer.isOpen) {
+        scrollViewer.renderOverlays();
+        scrollViewer.syncMode();
+      }
     },
     (msg) => ui && ui.showToast(msg)
   );
@@ -305,14 +310,32 @@ async function bootstrap() {
       sz: state.zoom,
       tx: wx,
       ty: wy,
-      tz: Math.max(getMinZoom(), Math.min(64, targetZoom)),
+      tz: Math.max(getMinZoom(), Math.min(14, targetZoom)),
     };
     dirtyOverlay = true;
+  }
+
+  function openScrollViewer(placeId, districtId = null, keepDrawerOpen = false) {
+    const p = worldData.places.find((x) => x.id === placeId);
+    if (!p || !hasDetailedPlan(p) || !scrollViewer) return false;
+    state.selectedPlaceId = placeId;
+    state.selectedDistrictId = districtId || null;
+    editor.selectedType = 'place';
+    editor.selectedId = placeId;
+    if (!keepDrawerOpen && ui && ui.drawerOpen) {
+      ui.closeDrawer();
+    }
+    const ok = scrollViewer.open(placeId, districtId);
+    dirtyOverlay = true;
+    return ok;
   }
 
   function selectPlace(pid, shouldFly = false) {
     const p = worldData.places.find((x) => x.id === pid);
     if (!p) return;
+    if (scrollViewer && scrollViewer.isOpen) {
+      scrollViewer.close();
+    }
     state.selectedPlaceId = pid;
     state.selectedDistrictId = null;
     editor.selectedType = 'place';
@@ -339,18 +362,19 @@ async function bootstrap() {
   function focusDistrict(placeId, districtId) {
     const p = worldData.places.find((x) => x.id === placeId);
     if (!p) return;
-    const d = getEffectiveDistricts(p).find((x) => x.id === districtId);
     state.selectedPlaceId = placeId;
     state.selectedDistrictId = districtId;
-    const idealZ = getIdealPlanZoom(p, state.viewW, state.viewH);
-    if (d) {
-      const [wx, wy] = getDistrictWorldCenter(p, d);
-      flyTo(wx, wy, Math.max(state.zoom, Math.min(54, idealZ * 1.18)));
-    } else {
-      flyTo(p.x, p.y, idealZ);
+    editor.selectedType = 'place';
+    editor.selectedId = placeId;
+    if (scrollViewer) {
+      if (!scrollViewer.isOpen || scrollViewer.placeId !== placeId) {
+        scrollViewer.open(placeId, districtId);
+      } else {
+        scrollViewer.focusDistrict(districtId, false);
+      }
     }
     dirtyOverlay = true;
-    ui.renderDrawer();
+    if (ui) ui.renderDrawer();
   }
 
   function selectFaction(fid) {
@@ -530,6 +554,7 @@ async function bootstrap() {
       state.styleMode = mode;
       dirtyOverlay = true;
       ui.syncToolbar();
+      if (scrollViewer) scrollViewer.syncMode();
     },
     setSeason: (season) => {
       state.season = season;
@@ -537,6 +562,7 @@ async function bootstrap() {
       dirtyOverlay = true;
       ui.syncToolbar();
       if (ui.drawerOpen && ui.activeTab === 'detail') ui.renderDrawer();
+      if (scrollViewer) scrollViewer.syncMode();
     },
     toggleMeasure: () => {
       state.measureMode = !state.measureMode;
@@ -548,22 +574,24 @@ async function bootstrap() {
       if (state.measureMode) ui.showToast('지도 위 두 지점을 클릭해 실제 거리와 이동 일수를 측정하세요');
     },
     zoomBy: (factor) => {
+      if (scrollViewer && scrollViewer.isOpen) {
+        scrollViewer.zoomAround(factor);
+        return;
+      }
       flyTo(state.cx, state.cy, state.zoom * factor, 240);
     },
     fitContinent: () => {
+      if (scrollViewer && scrollViewer.isOpen) scrollViewer.close();
       flyTo(WORLD_W * 0.5, WORLD_H * 0.5, 1.0, 480);
     },
     flyToActiveCityPlan: () => {
       const sel = worldData.places.find((p) => p.id === state.selectedPlaceId && hasDetailedPlan(p));
       const target = sel || worldData.places.find((p) => p.id === 'a_garrison') || worldData.places.find((p) => p.id === 'd_capital') || worldData.places.find((p) => hasDetailedPlan(p));
       if (target) {
-        state.selectedPlaceId = target.id;
-        editor.selectedType = 'place';
-        editor.selectedId = target.id;
-        flyTo(target.x, target.y, getIdealPlanZoom(target, state.viewW, state.viewH), 620);
-        ui.openDrawer('detail');
+        openScrollViewer(target.id, null, false);
       }
     },
+    openScrollViewer,
     toggleHideUI: (hide) => {
       const next = typeof hide === 'boolean' ? hide : !document.body.classList.contains('ui-hidden');
       document.body.classList.toggle('ui-hidden', next);
@@ -573,6 +601,34 @@ async function bootstrap() {
     focusDistrict,
     selectFaction,
     selectTerrainLabel,
+  });
+
+  // Dedicated On-Demand Museum Settlement Scroll Viewer
+  scrollViewer = new ScrollViewer({
+    getState: () => ({ ...state, worldData, editor }),
+    getManifest: () => placesManifest,
+    clientToStage,
+    setStyle: (m) => ui.actions.setStyle(m),
+    setSeason: (s) => ui.actions.setSeason(s),
+    openDrawer: (tab) => ui.openDrawer(tab),
+    closeDrawer: () => ui.closeDrawer(),
+    toggleEditMode: (f) => {
+      ui.actions.toggleEditMode(f);
+      scrollViewer.syncMode();
+    },
+    onSelectDistrict: (pid, did, openDossier) => {
+      state.selectedPlaceId = pid;
+      state.selectedDistrictId = did;
+      editor.selectedType = 'place';
+      editor.selectedId = pid;
+      dirtyOverlay = true;
+      if (openDossier) ui.openDrawer('detail');
+      else ui.renderDrawer();
+    },
+    onClose: () => {
+      dirtyOverlay = true;
+      ui.syncToolbar();
+    },
   });
 
   function updateCursorClass() {
@@ -701,33 +757,18 @@ async function bootstrap() {
     if (e.pointerType === 'touch') return;
     const ppkHover = getPxPerKm();
     let nextHovPlace = null;
-    let nextHovDist = null;
-    if (state.zoom >= 6.5) {
-      for (const p of worldData.places) {
-        if (!hasDetailedPlan(p)) continue;
-        const d = hitTestCityDistrict(p, wx, wy);
-        if (d) {
-          nextHovPlace = p.id;
-          nextHovDist = d.id;
-          break;
-        }
-      }
+    let bestDist = Infinity;
+    for (const p of worldData.places) {
+      if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
+      const [px, py] = w2s(p.x, p.y);
+      const hitR = getPlaceHitRadiusPx(p, ppkHover, false);
+      const dist = Math.hypot(sx - px, sy - py);
+      if (dist <= hitR && dist < bestDist) { bestDist = dist; nextHovPlace = p.id; }
     }
-    if (!nextHovDist) {
-      let bestDist = Infinity;
-      for (const p of worldData.places) {
-        if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
-        if (hasDetailedPlan(p) && state.zoom >= 9.0 && !editor.active) continue;
-        const [px, py] = w2s(p.x, p.y);
-        const hitR = getPlaceHitRadiusPx(p, ppkHover, false);
-        const dist = Math.hypot(sx - px, sy - py);
-        if (dist <= hitR && dist < bestDist) { bestDist = dist; nextHovPlace = p.id; }
-      }
-    }
-    if (nextHovPlace !== state.hoveredPlaceId || nextHovDist !== state.hoveredDistrictId) {
+    if (nextHovPlace !== state.hoveredPlaceId || state.hoveredDistrictId !== null) {
       state.hoveredPlaceId = nextHovPlace;
-      state.hoveredDistrictId = nextHovDist;
-      stage.classList.toggle('is-pointer', !!(nextHovPlace || nextHovDist));
+      state.hoveredDistrictId = null;
+      stage.classList.toggle('is-pointer', !!nextHovPlace);
       dirtyOverlay = true;
     }
   });
@@ -772,29 +813,11 @@ async function bootstrap() {
         return;
       }
 
-      // Inner city / village district click when zoomed into any unfolded settlement blueprint!
-      if (state.zoom >= 6.5) {
-        for (const p of worldData.places) {
-          if (!hasDetailedPlan(p)) continue;
-          const d = hitTestCityDistrict(p, wx, wy);
-          if (d) {
-            state.selectedPlaceId = p.id;
-            state.selectedDistrictId = d.id;
-            editor.selectedType = 'place';
-            editor.selectedId = p.id;
-            dirtyOverlay = true;
-            ui.openDrawer('detail');
-            return;
-          }
-        }
-      }
-
-      // Settlement vignette tap / click using world-space hit radius
+      // Settlement vignette tap / click using world-space hit radius (works cleanly 1x..14x!)
       let bestPlace = null;
       let bestDist = Infinity;
       for (const p of worldData.places) {
         if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId && !editor.active) continue;
-        if (hasDetailedPlan(p) && state.zoom >= 9.0 && !editor.active) continue;
         const [px, py] = w2s(p.x, p.y);
         const hitR = getPlaceHitRadiusPx(p, ppkClick, isTouch);
         const dist = Math.hypot(sx - px, sy - py);
@@ -824,13 +847,29 @@ async function bootstrap() {
   stage.addEventListener('pointerup', endPointer);
   stage.addEventListener('pointercancel', endPointer);
 
-  // Double-click / double-tap zooms cleanly into clicked spot
+  // Double-click on a settlement vignette opens its dedicated high-detail ScrollViewer directly;
+  // double-clicking open terrain smoothly zooms the continent map!
   stage.addEventListener('dblclick', (e) => {
     if (e.target !== glCanvas && e.target !== stage) return;
     if (editor.active || state.measureMode) return;
     const [sx, sy] = clientToStage(e.clientX, e.clientY);
+    const ppkClick = getPxPerKm();
+    let bestPlace = null;
+    let bestDist = Infinity;
+    for (const p of worldData.places) {
+      if (state.zoom < 1.55 && p.tier === 3 && p.id !== state.selectedPlaceId) continue;
+      if (!hasDetailedPlan(p)) continue;
+      const [px, py] = w2s(p.x, p.y);
+      const hitR = getPlaceHitRadiusPx(p, ppkClick, false);
+      const dist = Math.hypot(sx - px, sy - py);
+      if (dist <= hitR && dist < bestDist) { bestDist = dist; bestPlace = p; }
+    }
+    if (bestPlace) {
+      openScrollViewer(bestPlace.id, null, false);
+      return;
+    }
     const [wx, wy] = s2w(sx, sy);
-    flyTo(wx, wy, state.zoom * 2.1, 340);
+    flyTo(wx, wy, state.zoom * 2.0, 340);
   });
 
   // Smooth wheel zoom toward exact cursor position (works in rotated mode too!)
@@ -881,7 +920,8 @@ async function bootstrap() {
     } else if (k === 'm') {
       ui.actions.toggleMeasure();
     } else if (k === 'escape') {
-      if (state.forceLandscape) setForceLandscape(false);
+      if (scrollViewer && scrollViewer.isOpen) scrollViewer.close();
+      else if (state.forceLandscape) setForceLandscape(false);
       else if (state.measureMode) ui.actions.toggleMeasure();
       else if (ui.drawerOpen) ui.closeDrawer();
     } else if (k === '=' || k === '+') {
@@ -889,7 +929,8 @@ async function bootstrap() {
     } else if (k === '-') {
       ui.actions.zoomBy(1 / 1.35);
     } else if (k === '0') {
-      ui.actions.fitContinent();
+      if (scrollViewer && scrollViewer.isOpen) scrollViewer.fitToViewport();
+      else ui.actions.fitContinent();
     }
   });
 
@@ -1020,19 +1061,25 @@ async function bootstrap() {
     isReady: () => glRenderer.ready,
     isAllReady: () => glRenderer.ready && glRenderer.secondaryReady,
     waitForAllAssets: () => glRenderer.waitForAllAssets(),
-    waitForPlacePlate: (pid) => waitForPlacePlate(pid),
     getPlacesManifestCount: () => (placesManifest?.places ? Object.keys(placesManifest.places).length : 0),
-    getIdealPlanZoom: (pid) => {
+    getPlaceScreenPos: (pid) => {
       const p = worldData.places.find((x) => x.id === pid);
-      return getIdealPlanZoom(p, state.viewW, state.viewH);
+      return p ? w2s(p.x, p.y) : null;
     },
-    getDistrictScreenPos: (pid, did) => {
-      const p = worldData.places.find((x) => x.id === pid);
-      const d = p ? getEffectiveDistricts(p).find((x) => x.id === did) : null;
-      if (!p || !d) return null;
-      const [wx, wy] = getDistrictWorldCenter(p, d);
-      return w2s(wx, wy);
-    },
+    openScrollViewer: (pid, did = null, keepDrawerOpen = false) => openScrollViewer(pid, did, keepDrawerOpen),
+    closeScrollViewer: () => scrollViewer && scrollViewer.close(),
+    waitForScrollViewerReady: () => (scrollViewer ? scrollViewer.waitForReady() : Promise.resolve(false)),
+    getScrollViewerState: () => (scrollViewer ? {
+      isOpen: scrollViewer.isOpen,
+      placeId: scrollViewer.placeId,
+      selectedDistrictId: scrollViewer.selectedDistrictId,
+      plateReady: scrollViewer.plateReady,
+      plateW: scrollViewer.plateW,
+      plateH: scrollViewer.plateH,
+      scale: scrollViewer.scale,
+      tx: scrollViewer.tx,
+      ty: scrollViewer.ty,
+    } : null),
     setCameraInstant(cx, cy, zoom) {
       state.anim = null;
       state.velX = 0;
@@ -1061,11 +1108,19 @@ async function bootstrap() {
       editor.selectedType = 'place';
       editor.selectedId = pid;
       dirtyOverlay = true;
+      if (scrollViewer && scrollViewer.isOpen && scrollViewer.placeId === pid) {
+        scrollViewer.selectedDistrictId = did;
+        scrollViewer._updateDistrictHighlight();
+      }
       ui.renderDrawer();
     },
     forceRedraw() {
       dirtyOverlay = true;
       ui.renderDrawer();
+      if (scrollViewer && scrollViewer.isOpen) {
+        scrollViewer.renderOverlays();
+        scrollViewer.syncMode();
+      }
     },
     toggleEdit(f) { ui.actions.toggleEditMode(f); },
     toggleHideUI(h) { ui.actions.toggleHideUI(h); },
@@ -1085,6 +1140,8 @@ async function bootstrap() {
       layers: { ...state.layers },
       selectedPlaceId: state.selectedPlaceId,
       selectedDistrictId: state.selectedDistrictId,
+      scrollViewerOpen: !!(scrollViewer && scrollViewer.isOpen),
+      scrollViewerPlaceId: scrollViewer?.placeId || null,
       editActive: editor.active,
       undoDepth: editor.undoStack.length,
       webgl2: !!glRenderer.gl,

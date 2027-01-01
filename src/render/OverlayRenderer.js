@@ -26,7 +26,7 @@ import {
 } from './InkBrush.js';
 import { drawPlaceVignette } from './WoodblockVignette.js';
 import { drawRegionalHamlets } from './RegionalHamlets.js';
-import { drawCityInkPlan, hasDetailedPlan } from './CityInkPlan.js';
+import { hasDetailedPlan } from './CityInkPlan.js';
 import {
   drawHydrologyLOD,
   drawTerrainMicroLOD,
@@ -263,8 +263,8 @@ export class OverlayRenderer {
 
     // --- LAYER 3: SUBTLE ANTIQUE BRUSHED OLD ROADS (ON by default) ---
     if (layers.oldRoads) {
-      const cityFade = 1 - ovSmoothstep(5.5, 8.2, zoom);
-      if (cityFade > 0.01) {
+      const roadFade = 1 - 0.35 * ovSmoothstep(8.0, 14.0, zoom);
+      if (roadFade > 0.01) {
         const oldRoads = (worldData.routes?.oldRoads && worldData.routes.oldRoads.length > 0)
           ? worldData.routes.oldRoads
           : (worldData.routes?.official || []);
@@ -293,7 +293,7 @@ export class OverlayRenderer {
           const wKm = isMain ? 1.3 : 0.85;
           const widthPx = Math.max(isMain ? 0.65 : 0.45, Math.min(8.5, wKm * pxPerKm));
           const baseAlpha = isMain ? 0.44 : (0.35 * localReveal);
-          const alpha = baseAlpha * cityFade * routesTone;
+          const alpha = baseAlpha * roadFade * routesTone;
           if (alpha <= 0.02) continue;
 
           ctx.save();
@@ -473,38 +473,19 @@ export class OverlayRenderer {
       });
     }
 
-    // --- LAYER 9: CONTINUOUS SEMANTIC-ZOOM SETTLEMENT & CITY INK PLANS (all 82 Combination Y plates, crossfades IN 6.0x -> 9.0x) ---
-    if (zoom >= 6.0) {
-      const bpAlpha = ovSmoothstep(6.0, 9.0, zoom);
-      if (bpAlpha > 0.005) {
-        for (const p of (worldData.places || [])) {
-          if (!hasDetailedPlan(p)) continue;
-          const [sx, sy] = w2s(p.x, p.y);
-          const cullR = Math.max(680, 64 * pxPerKm);
-          if (sx < -cullR || sx > viewW + cullR || sy < -cullR || sy > viewH + cullR) continue;
-          drawCityInkPlan(ctx, p, w2s, pxPerKm, {
-            alpha: bpAlpha,
-            night,
-            pureInk,
-            freeze,
-            selectedDistrictId: p.id === selectedPlaceId ? selectedDistrictId : null,
-            hoveredDistrictId: p.id === hoveredPlaceId ? hoveredDistrictId : null,
-            worldData,
-          });
-        }
-      }
-    }
+    // --- LAYER 9: DEDICATED SCROLL ARCHITECTURE (ZERO ZOOM LOADING!) ---
+    // Settlement woodblock logos stay crisp & world-scaled across the entire continent
+    // zoom range (1x..14x); detailed Combination Y settlement scrolls open strictly on
+    // click/double-click inside the dedicated museum ScrollViewer!
 
     // --- LAYER 10: WORLD-SPACE SETTLEMENT VIGNETTES & WOODBLOCK LABELS ---
     const isEdit = !!editorState?.active;
-    const placeCullMargin = Math.max(96, 48 * pxPerKm);
+    const placeCullMargin = Math.max(120, 54 * pxPerKm);
     const visiblePlaces = [];
 
     for (const p of (worldData.places || [])) {
       const isSel = p.id === selectedPlaceId;
       const isHov = p.id === hoveredPlaceId;
-      const planFadeOut = (hasDetailedPlan(p) && !isEdit) ? (1 - ovSmoothstep(6.0, 9.0, zoom)) : 1.0;
-      if (planFadeOut <= 0.005) continue;
 
       let vigAlpha = 1.0;
       let lblAlpha = 1.0;
@@ -528,8 +509,6 @@ export class OverlayRenderer {
         lblAlpha = 1.0;
       }
 
-      vigAlpha *= planFadeOut;
-      lblAlpha *= planFadeOut;
       if (vigAlpha <= 0.01 && lblAlpha <= 0.01) continue;
 
       const [sx, sy] = w2s(p.x, p.y);

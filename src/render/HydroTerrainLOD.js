@@ -161,22 +161,23 @@ export function drawHydrologyLOD(ctx, {
   const r0 = Math.max(0, Math.min(_HTL_ROWS - 1, Math.floor(minY / _HTL_CELL)));
   const r1 = Math.max(0, Math.min(_HTL_ROWS - 1, Math.floor(maxY / _HTL_CELL)));
 
-  // Smoothly fade vector Strahler tributaries out across 5.5x -> 9.2x as Combination Y silk plates unfold!
-  const closeZoomFade = 1 - htlSmoothstep(5.5, 9.2, zoom);
+  // Keep mineral stone-turquoise tributaries subtle across 1x..14x continent zoom,
+  // softening gently above 8x so straight D8 micro-segments never look harsh on close zoom!
+  const closeZoomFade = 1 - 0.65 * htlSmoothstep(7.5, 13.5, zoom);
   if (closeZoomFade <= 0.01) return;
 
   const activePlaces = [];
-  if (zoom >= 5.2 && worldData?.places) {
+  if (zoom >= 3.5 && worldData?.places) {
     for (let pi = 0; pi < worldData.places.length; pi++) {
       const p = worldData.places[pi];
       if (!p || p.vignette === 'sacred') continue;
-      if (p.x + 34 < minX || p.x - 34 > maxX || p.y + 34 < minY || p.y - 34 > maxY) continue;
+      if (p.x + 22 < minX || p.x - 22 > maxX || p.y + 22 < minY || p.y - 22 > maxY) continue;
       activePlaces.push(p);
     }
   }
-  const planYield = htlSmoothstep(5.2, 8.2, zoom);
+  const planYield = htlSmoothstep(4.0, 9.0, zoom) * 0.65;
 
-  // Collect deduplicated visible reaches with precomputed widths & village-yield alphas
+  // Collect deduplicated visible reaches with precomputed widths & vignette-yield alphas
   const seen = new Set();
   const visible = [];
   for (let r = r0; r <= r1; r++) {
@@ -191,14 +192,12 @@ export function drawHydrologyLOD(ctx, {
         let oa = _htlOrderAlpha(s.o, zoom) * closeZoomFade;
         if (oa <= 0.015) continue;
 
-        // Complete yield inside unfolded settlement blueprints (checks bounding box against place footprint!)
         if (activePlaces.length > 0 && planYield > 0.01) {
           let inVillage = false;
           for (let pi = 0; pi < activePlaces.length; pi++) {
             const p = activePlaces[pi];
-            const rad = p.tier === 1 ? 30 : 24;
+            const rad = p.tier === 1 ? 14 : 10;
             if (bb[2] >= p.x - rad && bb[0] <= p.x + rad && bb[3] >= p.y - rad && bb[1] <= p.y + rad) {
-              // Confirm at least one vertex is within radius
               for (let k = 0; k < s.p.length; k++) {
                 const dx = s.p[k][0] - p.x, dy = s.p[k][1] - p.y;
                 if (dx * dx + dy * dy < rad * rad) {

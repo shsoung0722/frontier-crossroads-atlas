@@ -1455,9 +1455,9 @@ export function getPlaceHitRadiusPx(place, pxPerKm, isTouch = false) {
   else if (place?.tier === 2) rKm = 10.5;
   else rKm = 8.5;
 
-  const minPx = isTouch ? 24 : 13;
-  const maxPx = isTouch ? 68 : 54;
-  return Math.max(minPx, Math.min(maxPx, rKm * Math.max(0.32, pxPerKm) * 1.12));
+  const minPx = isTouch ? 24 : 14;
+  const maxPx = isTouch ? 92 : 78;
+  return Math.max(minPx, Math.min(maxPx, rKm * Math.max(0.32, pxPerKm) * 1.15));
 }
 
 export function drawPlaceVignette(ctx, place, sx, sy, pxPerKm, {
@@ -1472,10 +1472,11 @@ export function drawPlaceVignette(ctx, place, sx, sy, pxPerKm, {
 
   const type = _wvResolveType(place);
   const seed = _wvHashString(place.id || place.name);
-  // Strict world-space scale with subtle legibility floor only at extreme zoom-out
+  // World-space architectural scale + Praun et al. (SIGGRAPH 2001) non-linear stroke compensation
+  // (position/geometry grows 1:1 with zoom while carved ink line-weight scales gently ~u^0.56)
   const u = Math.max(0.32, pxPerKm);
-  const lw = Math.max(0.75, Math.min(3.1, u * 0.90));
-  const lwFine = Math.max(0.45, Math.min(1.75, u * 0.48));
+  const lw = Math.max(0.72, Math.min(2.35, 0.92 * Math.pow(u, 0.56)));
+  const lwFine = Math.max(0.42, Math.min(1.28, 0.50 * Math.pow(u, 0.54)));
   const pal = _wvPalette({ night, pureInk, freeze });
 
   ctx.save();
