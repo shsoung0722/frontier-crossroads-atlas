@@ -27,6 +27,7 @@
 - [005-continental-scale.md](./00_ssot/adr/005-continental-scale.md) — `2,200 × 1,400 km` 대륙 축척
 - [006-t0-polity-economy.md](./00_ssot/adr/006-t0-polity-economy.md) — `t = 0` 정치·경제·전초 사령부 구도
 - [007-proper-naming-gazetteer.md](./00_ssot/adr/007-proper-naming-gazetteer.md) — 4개 어권 음운 규칙 및 정사 고유명 확정
+- [008-supernatural-and-gunpowder-canon.md](./00_ssot/adr/008-supernatural-and-gunpowder-canon.md) — 역사·정치극 중심 톤, 초자연 절제(`성흔` 강조 제외), 플레이어 시스템 분리 및 초기 화약 과도기 확정
 
 ---
 
