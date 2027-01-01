@@ -11,3 +11,12 @@ PC와 모바일(세로 · 자동 가로 · 강제 90° 가로보기)에서 1×~1
   - **고해상도 규격:** 핵심 12대 도성·요새 `1920×1200`, 지역 70개 성읍·포구·교량·고개·촌락 `1600×1000`
 - **모바일 가로보기 & HUD 충돌 해소:** 모바일 가로 화면에서 축척바를 좌상단으로 도킹해 상·하단 도크와 겹침을 완벽히 해소했으며, 강제 90° `가로보기` 셸을 지원합니다.
 - **정사 고유명 체계 (`SSOT v1.5` · `ADR-007`) & 라이브 편집:** 7대 권역, 21개 파벌, 23개 지형·수계, 83개 거점 도감 완비. `편집(E)` 모드에서 국가·거점·구역명·국경선 직접 수정, 60단계 Undo/Redo, `JSON` 백업, `4K PNG` 포스터 출력.
+
+## 상세 문서 (세계관 · 지리지 · 리포트)
+- **[전체 문서 목차 (`docs/README.md`)](./docs/README.md)**
+- **정사 지명록 (83개 거점 · 23개 지형/수계 · 옛길 32선):** [`docs/00_ssot/05_gazetteer_draft.md`](./docs/00_ssot/05_gazetteer_draft.md)
+- **7대 권역 · 21개 파벌 · 6대 지방 군락:** [`docs/00_ssot/06_factions_and_clusters.md`](./docs/00_ssot/06_factions_and_clusters.md)
+- **`t = 0` 정치 · 외교 · 교역 구조:** [`docs/00_ssot/04_current_polity_economy.md`](./docs/00_ssot/04_current_polity_economy.md)
+- **v10 전 82개 정착지 릴리스 & 시각 검수 리포트:** [`docs/reports/v10_all82_release_report.md`](./docs/reports/v10_all82_release_report.md)
+- **v10 1단계 쇼케이스(화첩 뷰어 · 대표 4종) 리포트:** [`docs/reports/v10_showcase_report.md`](./docs/reports/v10_showcase_report.md)
+- **서사 · 톤 연출 설계 (`NDD`):** [`docs/01_ndd/00_tone_and_stage.md`](./docs/01_ndd/00_tone_and_stage.md)
